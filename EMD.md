@@ -1,7 +1,7 @@
 # EMD: Unconference organizer
 
-**USRs:** Alex (Organizer), Pat (Attendee), Riley (Attendee), Jordan (Attendee)
-**SVCs:** Unconference
+**USRs:** Alex (Organizer), Pat (Attendee), Riley (Attendee), Jordan (Attendee), System (Automation)
+**SVCs:** Unconference, Payments
 
 **COMs:**
 - COM Set Conference Dates
@@ -21,10 +21,14 @@
   - from: SCR Open Registration Form
   - to: EVT Registration Opened
 - COM Register Attendee
-  - properties: eventId, signupToken, name, attendeeId
+  - properties: eventId, signupToken, name, attendeeId, amount
   - from: SCR Signup Form
   - to: EVT Attendee Registered
   - fails: ERR Name Required → SCR Signup Form; ERR Already Registered
+- COM Charge Registration Fee
+  - properties: paymentId, attendeeId, eventId, amount
+  - from: PRO Process Registration Fee
+  - to: EVT Registration Fee Charged
 - COM Suggest Topic
   - properties: eventId, attendeeId, title, kind, topicId
   - from: SCR Suggest Topic Form
@@ -60,9 +64,13 @@
   - from: COM Open Registration
   - to: RMO Signup QR
 - EVT Attendee Registered (Unconference)
-  - properties: attendeeId, eventId, name
+  - properties: attendeeId, eventId, name, amount
   - from: COM Register Attendee
-  - to: RMO Registrations, RMO Topic Ballot
+  - to: RMO Pending Payments, RMO Registrations, RMO Topic Ballot
+- EVT Registration Fee Charged (Payments)
+  - properties: paymentId, attendeeId, eventId, amount
+  - from: COM Charge Registration Fee
+  - to: none
 - EVT Topic Suggested (Unconference)
   - properties: topicId, eventId, attendeeId, title, kind
   - from: COM Suggest Topic
@@ -91,6 +99,10 @@
   - properties: eventId, title, signupUrl
   - from: EVT Registration Opened (by eventId; MAP Signup Url: signupToken → signupUrl)
   - to: SCR Signup QR; SCR Signup Form title-views (Pat, Riley, Jordan)
+- RMO Pending Payments (Unconference)
+  - collections: Pending Payments [attendeeId, name, eventId, amount]
+  - from: EVT Attendee Registered (by attendeeId; TODO list for $5 registration fee)
+  - to: PRO Process Registration Fee
 - RMO Registrations (Unconference)
   - collections: Registrations [attendeeId, name, eventId]
   - from: EVT Attendee Registered (by attendeeId)
@@ -113,36 +125,38 @@
 **WFLs:**
 - WFL1 Set up conference: SLC1–SLC8, ends SCR Setup Wizard (summary)
 - WFL2 Open registration: SLC9–SLC10, ends SCR Signup QR
-- WFL3 Sign up as an attendee: SLC11–SLC20, ends SCR Attendees
-- WFL4 Suggest a topic: SLC21–SLC30, ends EVT Topic Suggested (10 suggestions)
-- WFL5 Vote on topics: SLC31–SLC41, ends EVT Topic Voted (10 votes; T-3 and T-9 never receive a vote)
-- WFL6 Close registration: SLC42, ends EVT Registration Closed
-- WFL7 Build the agenda: SLC43–SLC53, ends SCR Agenda (8 slots filled)
+- WFL3 Sign up as an attendee: SLC11–SLC22, ends SCR Attendees (includes 2-slice PRO processing $5 conference fee)
+- WFL4 Suggest a topic: SLC23–SLC32, ends EVT Topic Suggested (10 suggestions)
+- WFL5 Vote on topics: SLC33–SLC43, ends EVT Topic Voted (10 votes; T-3 and T-9 never receive a vote)
+- WFL6 Close registration: SLC44, ends EVT Registration Closed
+- WFL7 Build the agenda: SLC45–SLC55, ends SCR Agenda (8 slots filled)
 
 **MAPs:**
 - MAP Signup Url: signupToken → signupUrl, on EVT Registration Opened → RMO Signup QR (SLC10)
 
 **ERRs:**
-- ERR Name Required, on COM Register Attendee (SLC17) → SCR Signup Form (SLC18)
-- ERR Already Registered, on COM Register Attendee (GWT after SLC19 success): attendee already has EVT Attendee Registered
+- ERR Name Required, on COM Register Attendee (SLC19) → SCR Signup Form (SLC20)
+- ERR Already Registered, on COM Register Attendee (GWT after SLC21 success): attendee already has EVT Attendee Registered
 
 **Diagram:**
 
-| | SLC1 | SLC2 | SLC3 | SLC4 | SLC5 | SLC6 | SLC7 | SLC8 | SLC9 | SLC10 | SLC11 | SLC12 | SLC13 | SLC14 | SLC15 | SLC16 | SLC17 | SLC18 | SLC19 | SLC20 | SLC21 | SLC22 | SLC23 | SLC24 | SLC25 | SLC26 | SLC27 | SLC28 | SLC29 | SLC30 | SLC31 | SLC32 | SLC33 | SLC34 | SLC35 | SLC36 | SLC37 | SLC38 | SLC39 | SLC40 | SLC41 | SLC42 | SLC43 | SLC44 | SLC45 | SLC46 | SLC47 | SLC48 | SLC49 | SLC50 | SLC51 | SLC52 | SLC53 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **WFL** | WFL1 Set up conference | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL2 Open registration | WFL2 | WFL3 Sign up as an attendee | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL4 Suggest a topic | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL5 Vote on topics | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL6 Close registration | WFL7 Build the agenda | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 |
-| **UBA: Alex (Organizer)** | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Open Registration Form | SCR Signup QR |  |  |  |  |  |  |  |  |  | SCR Attendees |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Close Registration | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda |
-| **UBA: Pat (Attendee)** |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Signup Confirmation |  |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  | SCR Topic Ballot | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
-| **UBA: Riley (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  |  | SCR Topic Ballot |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
-| **UBA: Jordan (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Signup Form | SCR Signup Form |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
-| **MBA** | COM Set Conference Dates | COM Add Conference Room | COM Add Conference Room |  | COM Add Session Span | COM Add Session Span |  | RMO Conference Setup | COM Open Registration | RMO Signup QR ← MAP Signup Url |  | COM Register Attendee | RMO Registrations |  | COM Register Attendee |  | COM Register Attendee |  | COM Register Attendee | RMO Registrations | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | RMO Topic Ballot | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Close Registration | RMO Agenda Builder | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | RMO Agenda Builder | RMO Agenda |
-| **LBA: Unconference** | EVT Conference Dates Set | EVT Conference Room Added | EVT Conference Room Added |  | EVT Session Span Added | EVT Session Span Added |  |  | EVT Registration Opened |  |  | EVT Attendee Registered |  |  | EVT Attendee Registered |  | ERR Name Required |  | EVT Attendee Registered |  | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested |  | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Registration Closed |  | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled |  |  |
-| **GWT** | Set Dates → Dates Set | Add Room → Room Added | Add Room → Room Added |  | Add Span → Span Added | Add Span → Span Added |  | Conference Setup → … | Open Registration → … | Signup QR → … |  | Register → … | Registrations → … |  |  |  | Register → Name Required |  | Register → … | Registrations → … | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Topic Ballot → … |  |  |  |  |  |  |  |  |  |  |  | Agenda Builder → … | Schedule → … |  |  |  |  |  |  |  | Agenda Builder → … | Agenda → … |
+|  | SLC1 | SLC2 | SLC3 | SLC4 | SLC5 | SLC6 | SLC7 | SLC8 | SLC9 | SLC10 | SLC11 | SLC12 | SLC13 | SLC14 | SLC15 | SLC16 | SLC17 | SLC18 | SLC19 | SLC20 | SLC21 | SLC22 | SLC23 | SLC24 | SLC25 | SLC26 | SLC27 | SLC28 | SLC29 | SLC30 | SLC31 | SLC32 | SLC33 | SLC34 | SLC35 | SLC36 | SLC37 | SLC38 | SLC39 | SLC40 | SLC41 | SLC42 | SLC43 | SLC44 | SLC45 | SLC46 | SLC47 | SLC48 | SLC49 | SLC50 | SLC51 | SLC52 | SLC53 | SLC54 | SLC55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **WFL** | WFL1 Set up conference | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL2 Open registration | WFL2 | WFL3 Sign up as an attendee | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL4 Suggest a topic | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL5 Vote on topics | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL6 Close registration | WFL7 Build the agenda | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 |
+| **UBA: Alex (Organizer)** | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Open Registration Form | SCR Signup QR |  |  |  |  |  |  |  |  |  |  |  | SCR Attendees |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Close Registration | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda |
+| **UBA: Pat (Attendee)** |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form |  |  | SCR Signup Confirmation |  |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  | SCR Topic Ballot | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
+| **UBA: Riley (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  |  | SCR Topic Ballot |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
+| **UBA: Jordan (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Signup Form | SCR Signup Form |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
+| **UBA: System (Automation)** |  |  |  |  |  |  |  |  |  |  |  |  | PRO Process Registration Fee | PRO Process Registration Fee |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| **MBA** | COM Set Conference Dates | COM Add Conference Room | COM Add Conference Room |  | COM Add Session Span | COM Add Session Span |  | RMO Conference Setup | COM Open Registration | RMO Signup QR ← MAP Signup Url |  | COM Register Attendee | RMO Pending Payments | COM Charge Registration Fee | RMO Registrations |  | COM Register Attendee |  | COM Register Attendee |  | COM Register Attendee | RMO Registrations | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | RMO Topic Ballot | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Close Registration | RMO Agenda Builder | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | RMO Agenda Builder | RMO Agenda |
+| **LBA: Unconference** | EVT Conference Dates Set | EVT Conference Room Added | EVT Conference Room Added |  | EVT Session Span Added | EVT Session Span Added |  |  | EVT Registration Opened |  |  | EVT Attendee Registered |  |  |  |  | EVT Attendee Registered |  | ERR Name Required |  | EVT Attendee Registered |  | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested |  | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Registration Closed |  | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled |  |  |
+| **LBA: Payments** |  |  |  |  |  |  |  |  |  |  |  |  |  | EVT Registration Fee Charged |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| **GWT** | Set Dates → Dates Set | Add Room → Room Added | Add Room → Room Added |  | Add Span → Span Added | Add Span → Span Added |  | Conference Setup → … | Open Registration → … | Signup QR → … |  | Register → … | Pending Payments → … | Charge Fee → Fee Charged | Registrations → … |  |  |  | Register → Name Required |  | Register → … | Registrations → … | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Topic Ballot → … |  |  |  |  |  |  |  |  |  |  |  | Agenda Builder → … | Schedule → … |  |  |  |  |  |  |  | Agenda Builder → … | Agenda → … |
 
 **Slice types:**
-- COM slices: SLC1, SLC2, SLC3, SLC5, SLC6, SLC9, SLC12, SLC15, SLC17, SLC19, SLC21, SLC22, SLC23, SLC24, SLC25, SLC26, SLC27, SLC28, SLC29, SLC30, SLC32, SLC33, SLC34, SLC35, SLC36, SLC37, SLC38, SLC39, SLC40, SLC41, SLC42, SLC44, SLC45, SLC46, SLC47, SLC48, SLC49, SLC50, SLC51
-- RMO slices: SLC8, SLC10, SLC13, SLC20, SLC31, SLC43, SLC52, SLC53
-- NAV slices: SLC4, SLC7, SLC11, SLC14, SLC16, SLC18
+- COM slices: SLC1, SLC2, SLC3, SLC5, SLC6, SLC9, SLC12, SLC14, SLC17, SLC19, SLC21, SLC23, SLC24, SLC25, SLC26, SLC27, SLC28, SLC29, SLC30, SLC31, SLC32, SLC34, SLC35, SLC36, SLC37, SLC38, SLC39, SLC40, SLC41, SLC42, SLC43, SLC44, SLC46, SLC47, SLC48, SLC49, SLC50, SLC51, SLC52, SLC53
+- RMO slices: SLC8, SLC10, SLC13, SLC15, SLC22, SLC33, SLC45, SLC54, SLC55
+- NAV slices: SLC4, SLC7, SLC11, SLC16, SLC18, SLC20
 
 **Arrows between SLCs:**
 - EVT Conference Dates Set (SLC1) → RMO Conference Setup (SLC8)
@@ -150,83 +164,84 @@
 - EVT Conference Room Added (SLC3) → RMO Conference Setup (SLC8)
 - EVT Session Span Added (SLC5) → RMO Conference Setup (SLC8)
 - EVT Session Span Added (SLC6) → RMO Conference Setup (SLC8)
-- EVT Conference Dates Set (SLC1) → RMO Agenda Builder (SLC43)
-- EVT Conference Room Added (SLC2) → RMO Agenda Builder (SLC43)
-- EVT Conference Room Added (SLC3) → RMO Agenda Builder (SLC43)
-- EVT Session Span Added (SLC5) → RMO Agenda Builder (SLC43)
-- EVT Session Span Added (SLC6) → RMO Agenda Builder (SLC43)
-- EVT Conference Dates Set (SLC1) → RMO Agenda (SLC53)
-- EVT Conference Room Added (SLC2) → RMO Agenda (SLC53)
-- EVT Conference Room Added (SLC3) → RMO Agenda (SLC53)
-- EVT Session Span Added (SLC5) → RMO Agenda (SLC53)
-- EVT Session Span Added (SLC6) → RMO Agenda (SLC53)
+- EVT Conference Dates Set (SLC1) → RMO Agenda Builder (SLC45)
+- EVT Conference Room Added (SLC2) → RMO Agenda Builder (SLC45)
+- EVT Conference Room Added (SLC3) → RMO Agenda Builder (SLC45)
+- EVT Session Span Added (SLC5) → RMO Agenda Builder (SLC45)
+- EVT Session Span Added (SLC6) → RMO Agenda Builder (SLC45)
+- EVT Conference Dates Set (SLC1) → RMO Agenda (SLC55)
+- EVT Conference Room Added (SLC2) → RMO Agenda (SLC55)
+- EVT Conference Room Added (SLC3) → RMO Agenda (SLC55)
+- EVT Session Span Added (SLC5) → RMO Agenda (SLC55)
+- EVT Session Span Added (SLC6) → RMO Agenda (SLC55)
 - RMO Signup QR (SLC10) → SCR Signup Form (Pat) (SLC11)
-- RMO Signup QR (SLC10) → SCR Signup Form (Riley) (SLC14)
-- RMO Signup QR (SLC10) → SCR Signup Form (Jordan) (SLC16)
-- ERR Name Required (SLC17) → SCR Signup Form (SLC18)
+- RMO Signup QR (SLC10) → SCR Signup Form (Riley) (SLC16)
+- RMO Signup QR (SLC10) → SCR Signup Form (Jordan) (SLC18)
+- ERR Name Required (SLC19) → SCR Signup Form (SLC20)
 - EVT Registration Opened (SLC9) → MAP Signup Url → RMO Signup QR (SLC10)
-- EVT Attendee Registered (SLC12) → RMO Registrations (SLC13)
-- EVT Attendee Registered (SLC15) → RMO Registrations (SLC20)
-- EVT Attendee Registered (SLC19) → RMO Registrations (SLC20)
-- EVT Attendee Registered (SLC12) → RMO Topic Ballot (SLC31)
-- EVT Attendee Registered (SLC15) → RMO Topic Ballot (SLC31)
-- EVT Attendee Registered (SLC19) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC21) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC22) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC23) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC24) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC25) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC26) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC27) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC28) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC29) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC30) → RMO Topic Ballot (SLC31)
-- EVT Topic Suggested (SLC21) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC22) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC23) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC24) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC25) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC26) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC27) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC28) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC29) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC30) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC32) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC33) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC34) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC35) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC36) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC37) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC38) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC39) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC40) → RMO Agenda Builder (SLC43)
-- EVT Topic Voted (SLC41) → RMO Agenda Builder (SLC43)
-- EVT Topic Suggested (SLC21) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC22) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC23) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC24) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC25) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC26) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC27) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC28) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC29) → RMO Agenda (SLC53)
-- EVT Topic Suggested (SLC30) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC44) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC45) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC46) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC47) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC48) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC49) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC50) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC51) → RMO Agenda Builder (SLC52)
-- EVT Session Scheduled (SLC44) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC45) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC46) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC47) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC48) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC49) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC50) → RMO Agenda (SLC53)
-- EVT Session Scheduled (SLC51) → RMO Agenda (SLC53)
+- EVT Attendee Registered (SLC12) → RMO Pending Payments (SLC13)
+- EVT Attendee Registered (SLC12) → RMO Registrations (SLC15)
+- EVT Attendee Registered (SLC17) → RMO Registrations (SLC22)
+- EVT Attendee Registered (SLC21) → RMO Registrations (SLC22)
+- EVT Attendee Registered (SLC12) → RMO Topic Ballot (SLC33)
+- EVT Attendee Registered (SLC17) → RMO Topic Ballot (SLC33)
+- EVT Attendee Registered (SLC21) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC23) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC24) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC25) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC26) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC27) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC28) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC29) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC30) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC31) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC32) → RMO Topic Ballot (SLC33)
+- EVT Topic Suggested (SLC23) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC24) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC25) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC26) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC27) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC28) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC29) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC30) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC31) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC32) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC34) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC35) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC36) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC37) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC38) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC39) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC40) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC41) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC42) → RMO Agenda Builder (SLC45)
+- EVT Topic Voted (SLC43) → RMO Agenda Builder (SLC45)
+- EVT Topic Suggested (SLC23) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC24) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC25) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC26) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC27) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC28) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC29) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC30) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC31) → RMO Agenda (SLC55)
+- EVT Topic Suggested (SLC32) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC46) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC47) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC48) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC49) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC50) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC51) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC52) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC53) → RMO Agenda Builder (SLC54)
+- EVT Session Scheduled (SLC46) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC47) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC48) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC49) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC50) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC51) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC52) → RMO Agenda (SLC55)
+- EVT Session Scheduled (SLC53) → RMO Agenda (SLC55)
 
 **Properties:**
 
@@ -397,13 +412,14 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - EVT Registration Opened (SLC9): eventId = E-1, title = Adaptech Unconference 2026, signupToken = tok-7f3a
   - RMO Signup QR (Unconference): eventId = E-1, title = Adaptech Unconference 2026, signupUrl = https://unconf.example/signup/tok-7f3a
 
-**WFL3 Sign up as an attendee (SLC11–SLC20)**
+**WFL3 Sign up as an attendee (SLC11–SLC22)**
 
 **SLC11 (NAV slice)**
 - SCR Signup Form (Pat):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = (empty)
   - row, right-aligned
     - button Sign up
@@ -414,16 +430,35 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = Pat Lee
   - row, right-aligned
     - button Sign up → COM Register Attendee
-- COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Pat Lee, attendeeId = A-1
-- EVT Attendee Registered (Unconference): attendeeId = A-1, eventId = E-1, name = Pat Lee
+- COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Pat Lee, attendeeId = A-1, amount = $5
+- EVT Attendee Registered (Unconference): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
 - GWT timeline (COM Register Attendee):
-  - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Pat Lee, attendeeId = A-1
-  - EVT Attendee Registered (Unconference): attendeeId = A-1, eventId = E-1, name = Pat Lee
+  - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Pat Lee, attendeeId = A-1, amount = $5
+  - EVT Attendee Registered (Unconference): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
 
 **SLC13 (RMO slice)**
+- PRO Process Registration Fee (System)
+- RMO Pending Payments (Unconference):
+  - A-1 | Pat Lee | E-1 | $5
+- EMD GWT timeline (RMO Pending Payments):
+  - RMO Pending Payments (Unconference): (empty) Pending Payments []
+  - EVT Attendee Registered (SLC12): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
+  - RMO Pending Payments: A-1 | Pat Lee | E-1 | $5
+
+**SLC14 (COM slice)**
+- PRO Process Registration Fee (System)
+- COM Charge Registration Fee: paymentId = P-1, attendeeId = A-1, eventId = E-1, amount = $5
+- EVT Registration Fee Charged (Payments): paymentId = P-1, attendeeId = A-1, eventId = E-1, amount = $5
+- GWT timeline (COM Charge Registration Fee):
+  - RMO Pending Payments: A-1 | Pat Lee | E-1 | $5
+  - COM Charge Registration Fee: paymentId = P-1, attendeeId = A-1, eventId = E-1, amount = $5
+  - EVT Registration Fee Charged (Payments): paymentId = P-1, attendeeId = A-1, eventId = E-1, amount = $5
+
+**SLC15 (RMO slice)**
 - RMO Registrations (Unconference):
   - A-1 | Pat Lee | E-1
 - SCR Signup Confirmation (Pat):
@@ -433,45 +468,49 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - (attendeeId stays on the RMO / COM path — not on the wire)
 - EMD GWT timeline (RMO Registrations):
   - RMO Registrations (Unconference): (empty) Registrations []
-  - EVT Attendee Registered (SLC12): attendeeId = A-1, eventId = E-1, name = Pat Lee
+  - EVT Attendee Registered (SLC12): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
   - RMO Registrations: A-1 | Pat Lee | E-1
 
-**SLC14 (NAV slice)**
+**SLC16 (NAV slice)**
 - SCR Signup Form (Riley):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = (empty)
   - row, right-aligned
     - button Sign up
 - (no COM, no RMO)
 
-**SLC15 (COM slice)**
+**SLC17 (COM slice)**
 - SCR Signup Form (Riley):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = Riley Ng
   - row, right-aligned
     - button Sign up → COM Register Attendee
-- COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Riley Ng, attendeeId = A-2
-- EVT Attendee Registered (Unconference): attendeeId = A-2, eventId = E-1, name = Riley Ng
+- COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Riley Ng, attendeeId = A-2, amount = $5
+- EVT Attendee Registered (Unconference): attendeeId = A-2, eventId = E-1, name = Riley Ng, amount = $5
 
-**SLC16 (NAV slice)**
+**SLC18 (NAV slice)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = (empty)
   - row, right-aligned
     - button Sign up
 - (no COM, no RMO)
 
-**SLC17 (COM slice, ERR)**
+**SLC19 (COM slice, ERR)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = (empty)
   - row, right-aligned
     - button Sign up → COM Register Attendee
@@ -481,34 +520,36 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = (empty)
   - ERR Name Required (Unconference): name = (empty), message = "Name is required"
 
-**SLC18 (NAV slice)**
+**SLC20 (NAV slice)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = (empty)
     - label (message) = Name is required
   - row, right-aligned
     - button Sign up → COM Register Attendee
 - (no COM, no RMO)
 
-**SLC19 (COM slice)**
+**SLC21 (COM slice)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
     - label (title) = Adaptech Unconference 2026
+    - label Entry fee (amount) = $5
     - text box Name (name) = Jordan Ortiz
   - row, right-aligned
     - button Sign up → COM Register Attendee
-- COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Jordan Ortiz, attendeeId = A-3
-- EVT Attendee Registered (Unconference): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz
+- COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Jordan Ortiz, attendeeId = A-3, amount = $5
+- EVT Attendee Registered (Unconference): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz, amount = $5
 - GWT timeline (two GWTs for COM Register Attendee; next When's Given = previous Given EVTs + Then EVTs):
-  - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Jordan Ortiz, attendeeId = A-3
-  - EVT Attendee Registered (Unconference): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz
+  - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Jordan Ortiz, attendeeId = A-3, amount = $5
+  - EVT Attendee Registered (Unconference): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz, amount = $5
   - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Jordan Ortiz
   - ERR Already Registered (Unconference), EVT Attendee Registered already exists for name = Jordan Ortiz: name = Jordan Ortiz, message = "Already registered"
 
-**SLC20 (RMO slice)**
+**SLC22 (RMO slice)**
 - RMO Registrations (Unconference):
   - A-1 | Pat Lee | E-1
   - A-2 | Riley Ng | E-1
@@ -517,17 +558,17 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - heading Attendees
   - table Name: Pat Lee; Riley Ng; Jordan Ortiz
 - EMD GWT timeline (RMO Registrations, attendees phase):
-  - RMO Registrations: (SLC13 final — A-1 | Pat Lee | E-1)
-  - EVT Attendee Registered (SLC15): attendeeId = A-2, eventId = E-1, name = Riley Ng
+  - RMO Registrations: (SLC15 final — A-1 | Pat Lee | E-1)
+  - EVT Attendee Registered (SLC17): attendeeId = A-2, eventId = E-1, name = Riley Ng, amount = $5
   - RMO Registrations: A-1 | Pat Lee | E-1; A-2 | Riley Ng | E-1
-  - EVT Attendee Registered (SLC19): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz
+  - EVT Attendee Registered (SLC21): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz, amount = $5
   - RMO Registrations: A-1 | Pat Lee | E-1; A-2 | Riley Ng | E-1; A-3 | Jordan Ortiz | E-1
 
-**WFL4 Suggest a topic (SLC21–SLC30)**
+**WFL4 Suggest a topic (SLC23–SLC32)**
 
 Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee cart logistics) will never receive a vote.
 
-**SLC21 (COM slice)**
+**SLC23 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -538,7 +579,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = Event Sourcing in Practice, kind = presentation, topicId = T-1
 - EVT Topic Suggested (Unconference): topicId = T-1, eventId = E-1, attendeeId = A-1, title = Event Sourcing in Practice, kind = presentation
 
-**SLC22 (COM slice)**
+**SLC24 (COM slice)**
 - SCR Suggest Topic Form (Riley):
   - heading Suggest a Topic
   - column
@@ -549,7 +590,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-2, title = Remote Facilitation, kind = fishBowl, topicId = T-2
 - EVT Topic Suggested (Unconference): topicId = T-2, eventId = E-1, attendeeId = A-2, title = Remote Facilitation, kind = fishBowl
 
-**SLC23 (COM slice)**
+**SLC25 (COM slice)**
 - SCR Suggest Topic Form (Jordan):
   - heading Suggest a Topic
   - column
@@ -560,7 +601,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-3, title = Lunch spots nearby, kind = suggestion, topicId = T-3
 - EVT Topic Suggested (Unconference): topicId = T-3, eventId = E-1, attendeeId = A-3, title = Lunch spots nearby, kind = suggestion
 
-**SLC24 (COM slice)**
+**SLC26 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -571,7 +612,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = CQRS Patterns, kind = presentation, topicId = T-4
 - EVT Topic Suggested (Unconference): topicId = T-4, eventId = E-1, attendeeId = A-1, title = CQRS Patterns, kind = presentation
 
-**SLC25 (COM slice)**
+**SLC27 (COM slice)**
 - SCR Suggest Topic Form (Riley):
   - heading Suggest a Topic
   - column
@@ -582,7 +623,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-2, title = Mob Programming Rituals, kind = fishBowl, topicId = T-5
 - EVT Topic Suggested (Unconference): topicId = T-5, eventId = E-1, attendeeId = A-2, title = Mob Programming Rituals, kind = fishBowl
 
-**SLC26 (COM slice)**
+**SLC28 (COM slice)**
 - SCR Suggest Topic Form (Jordan):
   - heading Suggest a Topic
   - column
@@ -593,7 +634,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-3, title = Accessibility in SPAs, kind = presentation, topicId = T-6
 - EVT Topic Suggested (Unconference): topicId = T-6, eventId = E-1, attendeeId = A-3, title = Accessibility in SPAs, kind = presentation
 
-**SLC27 (COM slice)**
+**SLC29 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -604,7 +645,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = Domain Storytelling, kind = fishBowl, topicId = T-7
 - EVT Topic Suggested (Unconference): topicId = T-7, eventId = E-1, attendeeId = A-1, title = Domain Storytelling, kind = fishBowl
 
-**SLC28 (COM slice)**
+**SLC30 (COM slice)**
 - SCR Suggest Topic Form (Riley):
   - heading Suggest a Topic
   - column
@@ -615,7 +656,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-2, title = Open Space Dynamics, kind = presentation, topicId = T-8
 - EVT Topic Suggested (Unconference): topicId = T-8, eventId = E-1, attendeeId = A-2, title = Open Space Dynamics, kind = presentation
 
-**SLC29 (COM slice)**
+**SLC31 (COM slice)**
 - SCR Suggest Topic Form (Jordan):
   - heading Suggest a Topic
   - column
@@ -626,7 +667,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-3, title = Coffee cart logistics, kind = suggestion, topicId = T-9
 - EVT Topic Suggested (Unconference): topicId = T-9, eventId = E-1, attendeeId = A-3, title = Coffee cart logistics, kind = suggestion
 
-**SLC30 (COM slice)**
+**SLC32 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -637,9 +678,9 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = Testing Event Models, kind = presentation, topicId = T-10
 - EVT Topic Suggested (Unconference): topicId = T-10, eventId = E-1, attendeeId = A-1, title = Testing Event Models, kind = presentation
 
-**WFL5 Vote on topics (SLC31–SLC41)**
+**WFL5 Vote on topics (SLC33–SLC43)**
 
-**SLC31 (RMO slice)**
+**SLC33 (RMO slice)**
 - RMO Topic Ballot (Unconference):
   - lookup attendeeId → name: A-1 → Pat Lee; A-2 → Riley Ng; A-3 → Jordan Ortiz
   - one row per topic:
@@ -658,59 +699,59 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
   - RMO Topic Ballot: (empty) Topic Ballot []; lookups []
   - EVT Attendee Registered / EVT Topic Suggested in story order with RMO after each (lookups then rows grow to T-1…T-10)
 
-**SLC32 (COM slice)**
+**SLC34 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on Remote Facilitation (T-2)
 - COM Cast Vote: topicId = T-2, attendeeId = A-1, voteId = V-1
 - EVT Topic Voted (Unconference): voteId = V-1, topicId = T-2, attendeeId = A-1
 
-**SLC33 (COM slice)**
+**SLC35 (COM slice)**
 - SCR Topic Ballot (Riley): Vote pressed on Event Sourcing in Practice (T-1)
 - COM Cast Vote: topicId = T-1, attendeeId = A-2, voteId = V-2
 - EVT Topic Voted (Unconference): voteId = V-2, topicId = T-1, attendeeId = A-2
 
-**SLC34 (COM slice)**
+**SLC36 (COM slice)**
 - SCR Topic Ballot (Jordan): Vote pressed on Event Sourcing in Practice (T-1)
 - COM Cast Vote: topicId = T-1, attendeeId = A-3, voteId = V-3
 - EVT Topic Voted (Unconference): voteId = V-3, topicId = T-1, attendeeId = A-3
 
-**SLC35 (COM slice)**
+**SLC37 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on CQRS Patterns (T-4)
 - COM Cast Vote: topicId = T-4, attendeeId = A-1, voteId = V-4
 - EVT Topic Voted (Unconference): voteId = V-4, topicId = T-4, attendeeId = A-1
 
-**SLC36 (COM slice)**
+**SLC38 (COM slice)**
 - SCR Topic Ballot (Riley): Vote pressed on Mob Programming Rituals (T-5)
 - COM Cast Vote: topicId = T-5, attendeeId = A-2, voteId = V-5
 - EVT Topic Voted (Unconference): voteId = V-5, topicId = T-5, attendeeId = A-2
 
-**SLC37 (COM slice)**
+**SLC39 (COM slice)**
 - SCR Topic Ballot (Jordan): Vote pressed on Accessibility in SPAs (T-6)
 - COM Cast Vote: topicId = T-6, attendeeId = A-3, voteId = V-6
 - EVT Topic Voted (Unconference): voteId = V-6, topicId = T-6, attendeeId = A-3
 
-**SLC38 (COM slice)**
+**SLC40 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on Accessibility in SPAs (T-6)
 - COM Cast Vote: topicId = T-6, attendeeId = A-1, voteId = V-7
 - EVT Topic Voted (Unconference): voteId = V-7, topicId = T-6, attendeeId = A-1
 
-**SLC39 (COM slice)**
+**SLC41 (COM slice)**
 - SCR Topic Ballot (Riley): Vote pressed on Domain Storytelling (T-7)
 - COM Cast Vote: topicId = T-7, attendeeId = A-2, voteId = V-8
 - EVT Topic Voted (Unconference): voteId = V-8, topicId = T-7, attendeeId = A-2
 
-**SLC40 (COM slice)**
+**SLC42 (COM slice)**
 - SCR Topic Ballot (Jordan): Vote pressed on Open Space Dynamics (T-8)
 - COM Cast Vote: topicId = T-8, attendeeId = A-3, voteId = V-9
 - EVT Topic Voted (Unconference): voteId = V-9, topicId = T-8, attendeeId = A-3
 
-**SLC41 (COM slice)**
+**SLC43 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on Testing Event Models (T-10)
 - COM Cast Vote: topicId = T-10, attendeeId = A-1, voteId = V-10
 - EVT Topic Voted (Unconference): voteId = V-10, topicId = T-10, attendeeId = A-1
 
-**WFL6 Close registration (SLC42)**
+**WFL6 Close registration (SLC44)**
 
-**SLC42 (COM slice)**
+**SLC44 (COM slice)**
 - SCR Close Registration (Alex):
   - heading Close Registration
   - Attendees = 3
@@ -718,11 +759,11 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Close Registration: eventId = E-1
 - EVT Registration Closed (Unconference): eventId = E-1
 
-**WFL7 Build the agenda (SLC43–SLC53)**
+**WFL7 Build the agenda (SLC45–SLC55)**
 
-Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the eight topics that received votes; T-3 and T-9 remain unassigned with voteCount 0. SLC43 Agenda Builder projects only earlier EVTs (setup, topics, votes) with an empty schedule — do not join Session Scheduled here. SLC44–SLC51 Schedule SCRs carry filled cells and trimmed unassigned by session from prior Schedule COMs. SLC52 is a second Agenda Builder RMO that projects only the Session Scheduled EVTs on top of that prior state. RMO Agenda (SLC53) projects Session Scheduled for attendees.
+Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the eight topics that received votes; T-3 and T-9 remain unassigned with voteCount 0. SLC45 Agenda Builder projects only earlier EVTs (setup, topics, votes) with an empty schedule — do not join Session Scheduled here. SLC46–SLC53 Schedule SCRs carry filled cells and trimmed unassigned by session from prior Schedule COMs. SLC54 is a second Agenda Builder RMO that projects only the Session Scheduled EVTs on top of that prior state. RMO Agenda (SLC55) projects Session Scheduled for attendees.
 
-**SLC43 (RMO slice)**
+**SLC45 (RMO slice)**
 - RMO Agenda Builder (Unconference):
   - dates: 2026-06-12; 2026-06-13
   - rooms: Room A; Room B
@@ -744,54 +785,54 @@ Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the ei
   - RMO Agenda Builder: (empty) dates []; rooms []; spans []; unassigned []; schedule []
   - EVT Conference Dates Set / Room Added / Session Span Added / Topic Suggested ×10 / Topic Voted ×10 with RMO after each → final unassigned sorted by voteCount; schedule still empty
 
-**SLC44 (COM slice)**
+**SLC46 (COM slice)**
 - SCR Agenda Builder (Alex): select Event Sourcing in Practice into 2026-06-12 / Morning / Room A
 - COM Schedule Session: topicId = T-1, date = 2026-06-12, spanId = morning, room = Room A, sessionId = S-1
 - EVT Session Scheduled: sessionId = S-1, topicId = T-1, date = 2026-06-12, spanId = morning, room = Room A
 
-**SLC45 (COM slice)**
+**SLC47 (COM slice)**
 - SCR Agenda Builder (Alex): select Accessibility in SPAs into 2026-06-12 / Morning / Room B
 - COM Schedule Session: topicId = T-6, date = 2026-06-12, spanId = morning, room = Room B, sessionId = S-2
 - EVT Session Scheduled: sessionId = S-2, topicId = T-6, date = 2026-06-12, spanId = morning, room = Room B
 
-**SLC46 (COM slice)**
+**SLC48 (COM slice)**
 - SCR Agenda Builder (Alex): select Remote Facilitation into 2026-06-12 / Afternoon / Room A
 - COM Schedule Session: topicId = T-2, date = 2026-06-12, spanId = afternoon, room = Room A, sessionId = S-3
 - EVT Session Scheduled: sessionId = S-3, topicId = T-2, date = 2026-06-12, spanId = afternoon, room = Room A
 
-**SLC47 (COM slice)**
+**SLC49 (COM slice)**
 - SCR Agenda Builder (Alex): select CQRS Patterns into 2026-06-12 / Afternoon / Room B
 - COM Schedule Session: topicId = T-4, date = 2026-06-12, spanId = afternoon, room = Room B, sessionId = S-4
 - EVT Session Scheduled: sessionId = S-4, topicId = T-4, date = 2026-06-12, spanId = afternoon, room = Room B
 
-**SLC48 (COM slice)**
+**SLC50 (COM slice)**
 - SCR Agenda Builder (Alex): select Mob Programming Rituals into 2026-06-13 / Morning / Room A
 - COM Schedule Session: topicId = T-5, date = 2026-06-13, spanId = morning, room = Room A, sessionId = S-5
 - EVT Session Scheduled: sessionId = S-5, topicId = T-5, date = 2026-06-13, spanId = morning, room = Room A
 
-**SLC49 (COM slice)**
+**SLC51 (COM slice)**
 - SCR Agenda Builder (Alex): select Domain Storytelling into 2026-06-13 / Morning / Room B
 - COM Schedule Session: topicId = T-7, date = 2026-06-13, spanId = morning, room = Room B, sessionId = S-6
 - EVT Session Scheduled: sessionId = S-6, topicId = T-7, date = 2026-06-13, spanId = morning, room = Room B
 
-**SLC50 (COM slice)**
+**SLC52 (COM slice)**
 - SCR Agenda Builder (Alex): select Open Space Dynamics into 2026-06-13 / Afternoon / Room A
 - COM Schedule Session: topicId = T-8, date = 2026-06-13, spanId = afternoon, room = Room A, sessionId = S-7
 - EVT Session Scheduled: sessionId = S-7, topicId = T-8, date = 2026-06-13, spanId = afternoon, room = Room A
 
-**SLC51 (COM slice)**
+**SLC53 (COM slice)**
 - SCR Agenda Builder (Alex): select Testing Event Models into 2026-06-13 / Afternoon / Room B
 - COM Schedule Session: topicId = T-10, date = 2026-06-13, spanId = afternoon, room = Room B, sessionId = S-8
 - EVT Session Scheduled: sessionId = S-8, topicId = T-10, date = 2026-06-13, spanId = afternoon, room = Room B
 
-**SLC52 (RMO slice)**
-- RMO Agenda Builder (Unconference): same dates/rooms/spans as SLC43; schedule filled with S-1…S-8; unassigned = T-3, T-9 only
+**SLC54 (RMO slice)**
+- RMO Agenda Builder (Unconference): same dates/rooms/spans as SLC45; schedule filled with S-1…S-8; unassigned = T-3, T-9 only
 - SCR Agenda Builder (Alex): full grid filled; Unassigned shows T-3 and T-9
 - EMD GWT timeline (RMO Agenda Builder, schedule phase):
-  - RMO Agenda Builder: (SLC43 final state — unassigned sorted by voteCount; schedule empty)
+  - RMO Agenda Builder: (SLC45 final state — unassigned sorted by voteCount; schedule empty)
   - EVT Session Scheduled ×8 (S-1…S-8) with RMO after each → schedule filled; unassigned T-3, T-9
 
-**SLC53 (RMO slice)**
+**SLC55 (RMO slice)**
 - RMO Agenda (Unconference): dates/rooms/spans from setup EVTs; lookups T-1…T-10 from Topic Suggested; 8 Agenda rows from Session Scheduled (join lookups for title, kind). T-3 and T-9 stay in lookups only.
 - SCR Agenda (Alex / Pat / Riley / Jordan): full grid
   - 2026-06-12 Morning: Room A = Event Sourcing in Practice; Room B = Accessibility in SPAs
