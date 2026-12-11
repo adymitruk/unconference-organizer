@@ -30,7 +30,7 @@
   - from: SCR Payment Form
   - to: EVT Payment Submitted
 - COM Process Payment
-  - properties: paymentId, attendeeId, name, eventId, amount, cardLast4, status
+  - properties: paymentId, attendeeId, name, eventId, amount, cardLast4
   - from: PRO Process Payment
   - to: EVT Payment Processed
 - COM Suggest Topic
@@ -143,7 +143,11 @@
 - WFL7 Build the agenda: SLC54–SLC64, ends SCR Agenda (8 slots filled)
 
 **MAPs:**
+- MAP Span Summary: label, startTime, endTime → spanSummary, on RMO Conference Setup → SCR Setup Wizard (SLC8)
 - MAP Signup Url: signupToken → signupUrl, on EVT Registration Opened → RMO Signup QR (SLC10)
+- MAP Charge Result: amount, cardLast4 → status, on COM Process Payment → EVT Payment Processed (SLC15, SLC21, SLC29)
+- MAP Schedule Dates: startDate, endDate → date, on EVT Conference Dates Set → RMO Agenda Builder (SLC54)
+- MAP Vote Tally: voteId → voteCount, on EVT Topic Voted → RMO Agenda Builder (SLC54)
 
 **ERRs:**
 - ERR Name Required, on COM Register Attendee (SLC24) → SCR Signup Form (SLC25)
@@ -158,7 +162,7 @@
 | **UBA: Pat (Attendee)** |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Payment Form | PRO Process Payment | PRO Process Payment | SCR Payment Confirmation |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  | SCR Topic Ballot | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
 | **UBA: Riley (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Payment Form | PRO Process Payment | PRO Process Payment | SCR Payment Confirmation |  |  |  |  |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  |  | SCR Topic Ballot |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
 | **UBA: Jordan (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Signup Form | SCR Signup Form | SCR Payment Form | PRO Process Payment | PRO Process Payment | SCR Payment Confirmation |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
-| **MBA** | COM Set Conference Dates | COM Add Conference Room | COM Add Conference Room |  | COM Add Session Span | COM Add Session Span |  | RMO Conference Setup | COM Open Registration | RMO Signup QR ← MAP Signup Url |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments | COM Process Payment | RMO Payment Confirmation |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments | COM Process Payment | RMO Payment Confirmation |  | COM Register Attendee |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments | COM Process Payment | RMO Payment Confirmation | RMO Registrations | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | RMO Topic Ballot | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Close Registration | RMO Agenda Builder | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | RMO Agenda Builder | RMO Agenda |
+| **MBA** | COM Set Conference Dates | COM Add Conference Room | COM Add Conference Room |  | COM Add Session Span | COM Add Session Span |  | RMO Conference Setup ← MAP Span Summary | COM Open Registration | RMO Signup QR ← MAP Signup Url |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments | COM Process Payment ← MAP Charge Result | RMO Payment Confirmation |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments | COM Process Payment ← MAP Charge Result | RMO Payment Confirmation |  | COM Register Attendee |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments | COM Process Payment ← MAP Charge Result | RMO Payment Confirmation | RMO Registrations | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | RMO Topic Ballot | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Close Registration | RMO Agenda Builder ← MAP Schedule Dates, MAP Vote Tally | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | RMO Agenda Builder | RMO Agenda |
 | **LBA: Unconference** | EVT Conference Dates Set | EVT Conference Room Added | EVT Conference Room Added |  | EVT Session Span Added | EVT Session Span Added |  |  | EVT Registration Opened |  |  | EVT Attendee Registered |  |  |  |  |  | EVT Attendee Registered |  |  |  |  |  | ERR Name Required |  | EVT Attendee Registered |  |  |  |  |  | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested |  | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Registration Closed |  | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled |  |  |
 | **LBA: Payments** |  |  |  |  |  |  |  |  |  |  |  |  | EVT Payment Submitted |  | EVT Payment Processed |  |  |  | EVT Payment Submitted |  | EVT Payment Processed |  |  |  |  |  | EVT Payment Submitted |  | EVT Payment Processed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | **GWT** | Set Dates → Dates Set | Add Room → Room Added | Add Room → Room Added |  | Add Span → Span Added | Add Span → Span Added |  | Conference Setup → … | Open Registration → … | Signup QR → … |  | Register → … | Submit Payment → … | Pending Payments → … | Process Payment → Processed | Payment Confirmation → … |  |  | Submit Payment → … | Pending Payments → … | Process Payment → Processed | Payment Confirmation → … |  | Register → Name Required |  | Register → … | Submit Payment → … | Pending Payments → … | Process Payment → Processed | Payment Confirmation → … | Registrations → … | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Topic Ballot → … |  |  |  |  |  |  |  |  |  |  |  | Agenda Builder → … | Schedule → … |  |  |  |  |  |  |  | Agenda Builder → … | Agenda → … |
@@ -175,7 +179,7 @@
 - EVT Conference Room Added (SLC3) → RMO Conference Setup (SLC8)
 - EVT Session Span Added (SLC5) → RMO Conference Setup (SLC8)
 - EVT Session Span Added (SLC6) → RMO Conference Setup (SLC8)
-- EVT Conference Dates Set (SLC1) → RMO Agenda Builder (SLC54)
+- EVT Conference Dates Set (SLC1) → MAP Schedule Dates → RMO Agenda Builder (SLC54)
 - EVT Conference Room Added (SLC2) → RMO Agenda Builder (SLC54)
 - EVT Conference Room Added (SLC3) → RMO Agenda Builder (SLC54)
 - EVT Session Span Added (SLC5) → RMO Agenda Builder (SLC54)
@@ -224,16 +228,16 @@
 - EVT Topic Suggested (SLC39) → RMO Agenda Builder (SLC54)
 - EVT Topic Suggested (SLC40) → RMO Agenda Builder (SLC54)
 - EVT Topic Suggested (SLC41) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC43) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC44) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC45) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC46) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC47) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC48) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC49) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC50) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC51) → RMO Agenda Builder (SLC54)
-- EVT Topic Voted (SLC52) → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC43) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC44) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC45) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC46) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC47) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC48) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC49) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC50) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC51) → MAP Vote Tally → RMO Agenda Builder (SLC54)
+- EVT Topic Voted (SLC52) → MAP Vote Tally → RMO Agenda Builder (SLC54)
 - EVT Topic Suggested (SLC32) → RMO Agenda (SLC64)
 - EVT Topic Suggested (SLC33) → RMO Agenda (SLC64)
 - EVT Topic Suggested (SLC34) → RMO Agenda (SLC64)
@@ -345,7 +349,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - area Dates (done)
   - area Rooms (done)
   - area Session times (active)
-    - label (label) = Morning · 09:00–12:00
+    - label (spanSummary) = Morning · 09:00–12:00
     - text box Name (label) = Afternoon
     - text box Start (startTime) = 13:00
     - text box End (endTime) = 16:00
@@ -361,8 +365,8 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - area Dates (done)
   - area Rooms (done)
   - area Session times (active; carried — no rmo-data)
-    - label (label) = Morning · 09:00–12:00
-    - label (label) = Afternoon · 13:00–16:00
+    - label (spanSummary) = Morning · 09:00–12:00
+    - label (spanSummary) = Afternoon · 13:00–16:00
     - text box Name (label) = (empty)
     - text box Start (startTime) = (empty)
     - text box End (endTime) = (empty)
@@ -371,6 +375,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
       - button Finish (pressed) → SCR Setup Wizard (summary)
 
 **SLC8 (RMO slice)**
+- MAP Span Summary: label, startTime, endTime → spanSummary, on RMO Conference Setup → SCR Setup Wizard
 - RMO Conference Setup (Unconference):
   - startDate = 2026-06-12, endDate = 2026-06-13 (implies schedule days 2026-06-12, 2026-06-13)
   - rooms: Room A; Room B
@@ -384,8 +389,8 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - label (room) = Room A
     - label (room) = Room B
   - area Session times
-    - label (label) = Morning · 09:00–12:00
-    - label (label) = Afternoon · 13:00–16:00
+    - label (spanSummary) = Morning · 09:00–12:00
+    - label (spanSummary) = Afternoon · 13:00–16:00
 - EMD GWT timeline (RMO Conference Setup):
   - RMO Conference Setup (Unconference): (empty) startDate; endDate; rooms []; spans []
   - EVT Conference Dates Set (SLC1): eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
@@ -483,12 +488,13 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - RMO Pending Payments: P-1 | A-1 | Pat Lee | E-1 | $5 | 4242
 
 **SLC15 (COM slice)**
+- MAP Charge Result: amount, cardLast4 → status, on COM Process Payment → EVT Payment Processed
 - PRO Process Payment (Pat)
-- COM Process Payment: paymentId = P-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, status = Paid
+- COM Process Payment: paymentId = P-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
 - EVT Payment Processed (Payments): paymentId = P-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, status = Paid
 - GWT timeline (COM Process Payment):
   - RMO Pending Payments: P-1 | A-1 | Pat Lee | E-1 | $5 | 4242
-  - COM Process Payment: paymentId = P-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, status = Paid
+  - COM Process Payment: paymentId = P-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
   - EVT Payment Processed (Payments): paymentId = P-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, status = Paid
 
 **SLC16 (RMO slice)**
@@ -556,12 +562,13 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - RMO Pending Payments: P-2 | A-2 | Riley Ng | E-1 | $5 | 1881
 
 **SLC21 (COM slice)**
+- MAP Charge Result: amount, cardLast4 → status, on COM Process Payment → EVT Payment Processed
 - PRO Process Payment (Riley)
-- COM Process Payment: paymentId = P-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, status = Paid
+- COM Process Payment: paymentId = P-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
 - EVT Payment Processed (Payments): paymentId = P-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, status = Paid
 - GWT timeline (COM Process Payment):
   - RMO Pending Payments: P-2 | A-2 | Riley Ng | E-1 | $5 | 1881
-  - COM Process Payment: paymentId = P-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, status = Paid
+  - COM Process Payment: paymentId = P-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
   - EVT Payment Processed (Payments): paymentId = P-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, status = Paid
 
 **SLC22 (RMO slice)**
@@ -661,12 +668,13 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - RMO Pending Payments: P-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012
 
 **SLC29 (COM slice)**
+- MAP Charge Result: amount, cardLast4 → status, on COM Process Payment → EVT Payment Processed
 - PRO Process Payment (Jordan)
-- COM Process Payment: paymentId = P-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, status = Paid
+- COM Process Payment: paymentId = P-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
 - EVT Payment Processed (Payments): paymentId = P-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, status = Paid
 - GWT timeline (COM Process Payment):
   - RMO Pending Payments: P-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012
-  - COM Process Payment: paymentId = P-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, status = Paid
+  - COM Process Payment: paymentId = P-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
   - EVT Payment Processed (Payments): paymentId = P-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, status = Paid
 
 **SLC30 (RMO slice)**
@@ -901,6 +909,8 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the eight topics that received votes; T-3 and T-9 remain unassigned with voteCount 0. SLC54 Agenda Builder projects only earlier EVTs (setup, topics, votes) with an empty schedule — do not join Session Scheduled here. SLC55–SLC62 Schedule SCRs carry filled cells and trimmed unassigned by session from prior Schedule COMs. SLC63 is a second Agenda Builder RMO that projects only the Session Scheduled EVTs on top of that prior state. RMO Agenda (SLC64) projects Session Scheduled for attendees.
 
 **SLC54 (RMO slice)**
+- MAP Schedule Dates: startDate, endDate → date, on EVT Conference Dates Set → RMO Agenda Builder
+- MAP Vote Tally: voteId → voteCount, on EVT Topic Voted → RMO Agenda Builder
 - RMO Agenda Builder (Unconference):
   - dates: 2026-06-12; 2026-06-13
   - rooms: Room A; Room B
