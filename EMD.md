@@ -27,15 +27,15 @@
   - to: EVT Attendee Registered
   - fails: ERR Name Required → SCR Signup Form; ERR Already Registered
 - COM Submit Payment
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4
+  - properties: poNumber, amount, cardLast4
   - from: SCR Payment Form
   - to: EVT Payment Submitted
 - COM Record Successful Payment
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4, confirmationNumber
+  - properties: poNumber, confirmationNumber
   - from: PRO Process Payment
   - to: EVT Payment Succeeded
 - COM Record Payment Failure
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4, errorCode, failureReason
+  - properties: poNumber, errorCode, failureReason
   - from: PRO Process Payment
   - to: EVT Payment Failed
 - COM Suggest Topic
@@ -77,15 +77,15 @@
   - from: COM Register Attendee
   - to: RMO Registrations, RMO Topic Ballot
 - EVT Payment Submitted (Payments)
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4
+  - properties: poNumber, amount, cardLast4
   - from: COM Submit Payment
-  - to: RMO Pending Payments
+  - to: RMO Pending Payments, RMO Payment Confirmation, RMO Payment Failure
 - EVT Payment Succeeded (Payments)
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4, confirmationNumber
+  - properties: poNumber, confirmationNumber
   - from: COM Record Successful Payment
   - to: RMO Pending Payments, RMO Payment Confirmation
 - EVT Payment Failed (Payments)
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4, errorCode, failureReason
+  - properties: poNumber, errorCode, failureReason
   - from: COM Record Payment Failure
   - to: RMO Pending Payments, RMO Payment Failure
 - EVT Topic Suggested (Unconference)
@@ -117,16 +117,16 @@
   - from: EVT Registration Opened (by eventId; MAP Signup Url: signupToken → signupUrl)
   - to: SCR Signup QR; SCR Signup Form title-views (Pat, Riley, Jordan)
 - RMO Pending Payments (Payments)
-  - collections: Pending Payments [poNumber, attendeeId, name, eventId, amount, cardLast4, result]
+  - collections: Pending Payments [poNumber, amount, cardLast4, result]
   - from: EVT Payment Submitted (MAP Pending Queue: poNumber → result = Pending), EVT Payment Succeeded (MAP Confirm Payment: confirmationNumber → result), EVT Payment Failed (MAP Record Failure: failureReason → result)
   - to: PRO Process Payment
 - RMO Payment Confirmation (Payments)
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4, confirmationNumber
-  - from: EVT Payment Succeeded (by poNumber)
+  - properties: poNumber, amount, cardLast4, confirmationNumber
+  - from: EVT Payment Submitted, EVT Payment Succeeded (join by poNumber)
   - to: SCR Payment Confirmation
 - RMO Payment Failure (Payments)
-  - properties: poNumber, attendeeId, name, eventId, amount, cardLast4, errorCode, failureReason
-  - from: EVT Payment Failed (by poNumber)
+  - properties: poNumber, amount, cardLast4, errorCode, failureReason
+  - from: EVT Payment Submitted, EVT Payment Failed (join by poNumber)
   - to: SCR Payment Failed
 - RMO Registrations (Unconference)
   - collections: Registrations [attendeeId, name, eventId]
@@ -147,30 +147,30 @@
   - to: SCR Agenda
 
 **WFLs:**
-- WFL1 Set up conference: SLC1–SLC8, ends SCR Setup Wizard (summary)
-- WFL2 Open registration: SLC9–SLC10, ends SCR Signup QR
-- WFL3 Sign up as an attendee: SLC11–SLC39, ends SCR Attendees (Pat and Riley pay $5 via Payment Form + white-card PRO with confirmationNumber + Record Successful Payment; Jordan first card fails inside gateway PRO -> Record Payment Failure -> regular EVT Payment Failed -> SCR Payment Failed, then retries with different card and new poNumber -> Payment Confirmation)
-- WFL4 Suggest a topic: SLC40–SLC49, ends EVT Topic Suggested (10 suggestions)
-- WFL5 Vote on topics: SLC50–SLC60, ends EVT Topic Voted (10 votes; T-3 and T-9 never receive a vote)
-- WFL6 Close registration: SLC61, ends EVT Registration Closed
-- WFL7 Build the agenda: SLC62–SLC72, ends SCR Agenda (8 slots filled)
+- WFL1 Set up conference: SLC1.1–SLC1.8, ends SCR Setup Wizard (summary)
+- WFL2 Open registration: SLC2.1–SLC2.2, ends SCR Signup QR
+- WFL3 Sign up as an attendee: SLC3.1–SLC3.29, ends SCR Attendees (Pat and Riley pay $5 via Payment Form + white-card PRO with confirmationNumber + Record Successful Payment; Jordan first card fails inside gateway PRO -> Record Payment Failure -> regular EVT Payment Failed -> SCR Payment Failed, then retries with different card and new poNumber -> Payment Confirmation)
+- WFL4 Suggest a topic: SLC4.1–SLC4.10, ends EVT Topic Suggested (10 suggestions)
+- WFL5 Vote on topics: SLC5.1–SLC5.11, ends EVT Topic Voted (10 votes; T-3 and T-9 never receive a vote)
+- WFL6 Close registration: SLC6.1, ends EVT Registration Closed
+- WFL7 Build the agenda: SLC7.1–SLC7.11, ends SCR Agenda (8 slots filled)
 
 **MAPs:**
-- MAP Span Summary: label, startTime, endTime → spanSummary, on RMO Conference Setup → SCR Setup Wizard (SLC8)
-- MAP Signup Url: signupToken → signupUrl, on EVT Registration Opened → RMO Signup QR (SLC10)
-- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments (SLC14, SLC21, SLC30, SLC35)
-- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments (SLC16, SLC23, SLC37)
-- MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO Pending Payments (SLC32)
-- MAP Schedule Dates: startDate, endDate → date, on EVT Conference Dates Set → RMO Agenda Builder (SLC62)
-- MAP Vote Tally: voteId → voteCount, on EVT Topic Voted → RMO Agenda Builder (SLC62)
+- MAP Span Summary: label, startTime, endTime → spanSummary, on RMO Conference Setup → SCR Setup Wizard (SLC1.8)
+- MAP Signup Url: signupToken → signupUrl, on EVT Registration Opened → RMO Signup QR (SLC2.2)
+- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments (SLC3.4, SLC3.11, SLC3.20, SLC3.25)
+- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments (SLC3.6, SLC3.13, SLC3.27)
+- MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO Pending Payments (SLC3.22)
+- MAP Schedule Dates: startDate, endDate → date, on EVT Conference Dates Set → RMO Agenda Builder (SLC7.1)
+- MAP Vote Tally: voteId → voteCount, on EVT Topic Voted → RMO Agenda Builder (SLC7.1)
 
 **ERRs:**
-- ERR Name Required, on COM Register Attendee (SLC26) → SCR Signup Form (SLC27)
-- ERR Already Registered, on COM Register Attendee (GWT after SLC28 success): attendee already has EVT Attendee Registered
+- ERR Name Required, on COM Register Attendee (SLC3.16) → SCR Signup Form (SLC3.17)
+- ERR Already Registered, on COM Register Attendee (GWT after SLC3.18 success): attendee already has EVT Attendee Registered
 
 **Diagram:**
 
-|  | SLC1 | SLC2 | SLC3 | SLC4 | SLC5 | SLC6 | SLC7 | SLC8 | SLC9 | SLC10 | SLC11 | SLC12 | SLC13 | SLC14 | SLC15 | SLC16 | SLC17 | SLC18 | SLC19 | SLC20 | SLC21 | SLC22 | SLC23 | SLC24 | SLC25 | SLC26 | SLC27 | SLC28 | SLC29 | SLC30 | SLC31 | SLC32 | SLC33 | SLC34 | SLC35 | SLC36 | SLC37 | SLC38 | SLC39 | SLC40 | SLC41 | SLC42 | SLC43 | SLC44 | SLC45 | SLC46 | SLC47 | SLC48 | SLC49 | SLC50 | SLC51 | SLC52 | SLC53 | SLC54 | SLC55 | SLC56 | SLC57 | SLC58 | SLC59 | SLC60 | SLC61 | SLC62 | SLC63 | SLC64 | SLC65 | SLC66 | SLC67 | SLC68 | SLC69 | SLC70 | SLC71 | SLC72 |
+|  | SLC1.1 | SLC1.2 | SLC1.3 | SLC1.4 | SLC1.5 | SLC1.6 | SLC1.7 | SLC1.8 | SLC2.1 | SLC2.2 | SLC3.1 | SLC3.2 | SLC3.3 | SLC3.4 | SLC3.5 | SLC3.6 | SLC3.7 | SLC3.8 | SLC3.9 | SLC3.10 | SLC3.11 | SLC3.12 | SLC3.13 | SLC3.14 | SLC3.15 | SLC3.16 | SLC3.17 | SLC3.18 | SLC3.19 | SLC3.20 | SLC3.21 | SLC3.22 | SLC3.23 | SLC3.24 | SLC3.25 | SLC3.26 | SLC3.27 | SLC3.28 | SLC3.29 | SLC4.1 | SLC4.2 | SLC4.3 | SLC4.4 | SLC4.5 | SLC4.6 | SLC4.7 | SLC4.8 | SLC4.9 | SLC4.10 | SLC5.1 | SLC5.2 | SLC5.3 | SLC5.4 | SLC5.5 | SLC5.6 | SLC5.7 | SLC5.8 | SLC5.9 | SLC5.10 | SLC5.11 | SLC6.1 | SLC7.1 | SLC7.2 | SLC7.3 | SLC7.4 | SLC7.5 | SLC7.6 | SLC7.7 | SLC7.8 | SLC7.9 | SLC7.10 | SLC7.11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **WFL** | WFL1 Set up conference | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL1 | WFL2 Open registration | WFL2 | WFL3 Sign up as an attendee | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL3 | WFL4 Suggest a topic | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL4 | WFL5 Vote on topics | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL5 | WFL6 Close registration | WFL7 Build the agenda | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 | WFL7 |
 | **UBA: Alex (Organizer)** | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Setup Wizard | SCR Open Registration Form | SCR Signup QR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Attendees |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Close Registration | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda Builder | SCR Agenda |
@@ -183,114 +183,118 @@
 | **GWT** | Set Dates → Dates Set | Add Room → Room Added | Add Room → Room Added |  | Add Span → Span Added | Add Span → Span Added |  | Conference Setup → … | Open Registration → … | Signup QR → … |  | Register → … | Submit Payment → … | Pending Payments → … | Record Payment → Succeeded | Pending Payments → … | Payment Confirmation → … |  |  | Submit Payment → … | Pending Payments → … | Record Payment → Succeeded | Pending Payments → … | Payment Confirmation → … |  | Register → Name Required |  | Register → … | Submit Payment → … | Pending Payments → … | Record Failure → Failed | Pending Payments → … | Payment Failure → … | Submit Payment → … | Pending Payments → … | Record Payment → Succeeded | Pending Payments → … | Payment Confirmation → … | Registrations → … | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Topic Ballot → … |  |  |  |  |  |  |  |  |  |  |  | Agenda Builder → … | Schedule → … |  |  |  |  |  |  |  | Agenda Builder → … | Agenda → … |
 
 **Slice types:**
-- COM slices: SLC1, SLC2, SLC3, SLC5, SLC6, SLC9, SLC12, SLC13, SLC15, SLC19, SLC20, SLC22, SLC26, SLC28, SLC29, SLC31, SLC34, SLC36, SLC40, SLC41, SLC42, SLC43, SLC44, SLC45, SLC46, SLC47, SLC48, SLC49, SLC51, SLC52, SLC53, SLC54, SLC55, SLC56, SLC57, SLC58, SLC59, SLC60, SLC61, SLC63, SLC64, SLC65, SLC66, SLC67, SLC68, SLC69, SLC70
-- RMO slices: SLC8, SLC10, SLC14, SLC16, SLC17, SLC21, SLC23, SLC24, SLC30, SLC32, SLC33, SLC35, SLC37, SLC38, SLC39, SLC50, SLC62, SLC71, SLC72
-- PRO units (white-card data-introducing): SLC14–SLC15 (Pat success), SLC21–SLC22 (Riley success), SLC30–SLC31 (Jordan declined), SLC35–SLC36 (Jordan retry success)
-- NAV slices: SLC4, SLC7, SLC11, SLC18, SLC25, SLC27
+- COM slices: SLC1.1, SLC1.2, SLC1.3, SLC1.5, SLC1.6, SLC2.1, SLC3.2, SLC3.3, SLC3.5, SLC3.9, SLC3.10, SLC3.12, SLC3.16, SLC3.18, SLC3.19, SLC3.21, SLC3.24, SLC3.26, SLC4.1, SLC4.2, SLC4.3, SLC4.4, SLC4.5, SLC4.6, SLC4.7, SLC4.8, SLC4.9, SLC4.10, SLC5.2, SLC5.3, SLC5.4, SLC5.5, SLC5.6, SLC5.7, SLC5.8, SLC5.9, SLC5.10, SLC5.11, SLC6.1, SLC7.2, SLC7.3, SLC7.4, SLC7.5, SLC7.6, SLC7.7, SLC7.8, SLC7.9
+- RMO slices: SLC1.8, SLC2.2, SLC3.4, SLC3.6, SLC3.7, SLC3.11, SLC3.13, SLC3.14, SLC3.20, SLC3.22, SLC3.23, SLC3.25, SLC3.27, SLC3.28, SLC3.29, SLC5.1, SLC7.1, SLC7.10, SLC7.11
+- PRO units (white-card data-introducing): SLC3.4–SLC3.5 (Pat success), SLC3.11–SLC3.12 (Riley success), SLC3.20–SLC3.21 (Jordan declined), SLC3.25–SLC3.26 (Jordan retry success)
+- NAV slices: SLC1.4, SLC1.7, SLC3.1, SLC3.8, SLC3.15, SLC3.17
 
 **Arrows between SLCs:**
-- EVT Conference Dates Set (SLC1) → RMO Conference Setup (SLC8)
-- EVT Conference Room Added (SLC2) → RMO Conference Setup (SLC8)
-- EVT Conference Room Added (SLC3) → RMO Conference Setup (SLC8)
-- EVT Session Span Added (SLC5) → RMO Conference Setup (SLC8)
-- EVT Session Span Added (SLC6) → RMO Conference Setup (SLC8)
-- EVT Conference Dates Set (SLC1) → MAP Schedule Dates → RMO Agenda Builder (SLC62)
-- EVT Conference Room Added (SLC2) → RMO Agenda Builder (SLC62)
-- EVT Conference Room Added (SLC3) → RMO Agenda Builder (SLC62)
-- EVT Session Span Added (SLC5) → RMO Agenda Builder (SLC62)
-- EVT Session Span Added (SLC6) → RMO Agenda Builder (SLC62)
-- EVT Conference Dates Set (SLC1) → RMO Agenda (SLC72)
-- EVT Conference Room Added (SLC2) → RMO Agenda (SLC72)
-- EVT Conference Room Added (SLC3) → RMO Agenda (SLC72)
-- EVT Session Span Added (SLC5) → RMO Agenda (SLC72)
-- EVT Session Span Added (SLC6) → RMO Agenda (SLC72)
-- RMO Signup QR (SLC10) → SCR Signup Form (Pat) (SLC11)
-- RMO Signup QR (SLC10) → SCR Signup Form (Riley) (SLC18)
-- RMO Signup QR (SLC10) → SCR Signup Form (Jordan) (SLC25)
-- ERR Name Required (SLC26) → SCR Signup Form (SLC27)
-- EVT Registration Opened (SLC9) → MAP Signup Url → RMO Signup QR (SLC10)
-- EVT Payment Submitted (SLC13) → MAP Pending Queue → RMO Pending Payments (SLC14)
-- EVT Payment Succeeded (SLC15) → MAP Confirm Payment → RMO Pending Payments (SLC16)
-- EVT Payment Succeeded (SLC15) → RMO Payment Confirmation (SLC17)
-- EVT Payment Submitted (SLC20) → MAP Pending Queue → RMO Pending Payments (SLC21)
-- EVT Payment Succeeded (SLC22) → MAP Confirm Payment → RMO Pending Payments (SLC23)
-- EVT Payment Succeeded (SLC22) → RMO Payment Confirmation (SLC24)
-- EVT Payment Submitted (SLC29) → MAP Pending Queue → RMO Pending Payments (SLC30)
-- EVT Payment Failed (SLC31) → MAP Record Failure → RMO Pending Payments (SLC32)
-- EVT Payment Failed (SLC31) → RMO Payment Failure (SLC33)
-- EVT Payment Submitted (SLC34) → MAP Pending Queue → RMO Pending Payments (SLC35)
-- EVT Payment Succeeded (SLC36) → MAP Confirm Payment → RMO Pending Payments (SLC37)
-- EVT Payment Succeeded (SLC36) → RMO Payment Confirmation (SLC38)
-- EVT Attendee Registered (SLC12) → RMO Registrations (SLC39)
-- EVT Attendee Registered (SLC19) → RMO Registrations (SLC39)
-- EVT Attendee Registered (SLC28) → RMO Registrations (SLC39)
-- EVT Attendee Registered (SLC12) → RMO Topic Ballot (SLC50)
-- EVT Attendee Registered (SLC19) → RMO Topic Ballot (SLC50)
-- EVT Attendee Registered (SLC28) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC40) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC41) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC42) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC43) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC44) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC45) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC46) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC47) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC48) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC49) → RMO Topic Ballot (SLC50)
-- EVT Topic Suggested (SLC40) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC41) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC42) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC43) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC44) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC45) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC46) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC47) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC48) → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC49) → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC51) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC52) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC53) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC54) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC55) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC56) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC57) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC58) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC59) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Voted (SLC60) → MAP Vote Tally → RMO Agenda Builder (SLC62)
-- EVT Topic Suggested (SLC40) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC41) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC42) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC43) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC44) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC45) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC46) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC47) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC48) → RMO Agenda (SLC72)
-- EVT Topic Suggested (SLC49) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC63) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC64) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC65) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC66) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC67) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC68) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC69) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC70) → RMO Agenda Builder (SLC71)
-- EVT Session Scheduled (SLC63) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC64) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC65) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC66) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC67) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC68) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC69) → RMO Agenda (SLC72)
-- EVT Session Scheduled (SLC70) → RMO Agenda (SLC72)
+- EVT Conference Dates Set (SLC1.1) → RMO Conference Setup (SLC1.8)
+- EVT Conference Room Added (SLC1.2) → RMO Conference Setup (SLC1.8)
+- EVT Conference Room Added (SLC1.3) → RMO Conference Setup (SLC1.8)
+- EVT Session Span Added (SLC1.5) → RMO Conference Setup (SLC1.8)
+- EVT Session Span Added (SLC1.6) → RMO Conference Setup (SLC1.8)
+- EVT Conference Dates Set (SLC1.1) → MAP Schedule Dates → RMO Agenda Builder (SLC7.1)
+- EVT Conference Room Added (SLC1.2) → RMO Agenda Builder (SLC7.1)
+- EVT Conference Room Added (SLC1.3) → RMO Agenda Builder (SLC7.1)
+- EVT Session Span Added (SLC1.5) → RMO Agenda Builder (SLC7.1)
+- EVT Session Span Added (SLC1.6) → RMO Agenda Builder (SLC7.1)
+- EVT Conference Dates Set (SLC1.1) → RMO Agenda (SLC7.11)
+- EVT Conference Room Added (SLC1.2) → RMO Agenda (SLC7.11)
+- EVT Conference Room Added (SLC1.3) → RMO Agenda (SLC7.11)
+- EVT Session Span Added (SLC1.5) → RMO Agenda (SLC7.11)
+- EVT Session Span Added (SLC1.6) → RMO Agenda (SLC7.11)
+- RMO Signup QR (SLC2.2) → SCR Signup Form (Pat) (SLC3.1)
+- RMO Signup QR (SLC2.2) → SCR Signup Form (Riley) (SLC3.8)
+- RMO Signup QR (SLC2.2) → SCR Signup Form (Jordan) (SLC3.15)
+- ERR Name Required (SLC3.16) → SCR Signup Form (SLC3.17)
+- EVT Registration Opened (SLC2.1) → MAP Signup Url → RMO Signup QR (SLC2.2)
+- EVT Payment Submitted (SLC3.3) → MAP Pending Queue → RMO Pending Payments (SLC3.4)
+- EVT Payment Succeeded (SLC3.5) → MAP Confirm Payment → RMO Pending Payments (SLC3.6)
+- EVT Payment Submitted (SLC3.3) → RMO Payment Confirmation (SLC3.7)
+- EVT Payment Succeeded (SLC3.5) → RMO Payment Confirmation (SLC3.7)
+- EVT Payment Submitted (SLC3.10) → MAP Pending Queue → RMO Pending Payments (SLC3.11)
+- EVT Payment Succeeded (SLC3.12) → MAP Confirm Payment → RMO Pending Payments (SLC3.13)
+- EVT Payment Submitted (SLC3.10) → RMO Payment Confirmation (SLC3.14)
+- EVT Payment Succeeded (SLC3.12) → RMO Payment Confirmation (SLC3.14)
+- EVT Payment Submitted (SLC3.19) → MAP Pending Queue → RMO Pending Payments (SLC3.20)
+- EVT Payment Failed (SLC3.21) → MAP Record Failure → RMO Pending Payments (SLC3.22)
+- EVT Payment Submitted (SLC3.19) → RMO Payment Failure (SLC3.23)
+- EVT Payment Failed (SLC3.21) → RMO Payment Failure (SLC3.23)
+- EVT Payment Submitted (SLC3.24) → MAP Pending Queue → RMO Pending Payments (SLC3.25)
+- EVT Payment Succeeded (SLC3.26) → MAP Confirm Payment → RMO Pending Payments (SLC3.27)
+- EVT Payment Submitted (SLC3.24) → RMO Payment Confirmation (SLC3.28)
+- EVT Payment Succeeded (SLC3.26) → RMO Payment Confirmation (SLC3.28)
+- EVT Attendee Registered (SLC3.2) → RMO Registrations (SLC3.29)
+- EVT Attendee Registered (SLC3.9) → RMO Registrations (SLC3.29)
+- EVT Attendee Registered (SLC3.18) → RMO Registrations (SLC3.29)
+- EVT Attendee Registered (SLC3.2) → RMO Topic Ballot (SLC5.1)
+- EVT Attendee Registered (SLC3.9) → RMO Topic Ballot (SLC5.1)
+- EVT Attendee Registered (SLC3.18) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.1) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.2) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.3) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.4) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.5) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.6) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.7) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.8) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.9) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.10) → RMO Topic Ballot (SLC5.1)
+- EVT Topic Suggested (SLC4.1) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.2) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.3) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.4) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.5) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.6) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.7) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.8) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.9) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.10) → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.2) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.3) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.4) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.5) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.6) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.7) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.8) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.9) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.10) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Voted (SLC5.11) → MAP Vote Tally → RMO Agenda Builder (SLC7.1)
+- EVT Topic Suggested (SLC4.1) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.2) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.3) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.4) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.5) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.6) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.7) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.8) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.9) → RMO Agenda (SLC7.11)
+- EVT Topic Suggested (SLC4.10) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.2) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.3) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.4) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.5) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.6) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.7) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.8) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.9) → RMO Agenda Builder (SLC7.10)
+- EVT Session Scheduled (SLC7.2) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.3) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.4) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.5) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.6) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.7) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.8) → RMO Agenda (SLC7.11)
+- EVT Session Scheduled (SLC7.9) → RMO Agenda (SLC7.11)
 
 **Properties:**
 
-**WFL1 Set up conference (SLC1–SLC8)**
+**WFL1 Set up conference (SLC1.1–SLC1.8)**
 
 Dates are a single range (startDate..endDate); that range is every calendar day sessions may use. Rooms and session times still use Add / Next (or Finish).
 
-**SLC1 (COM slice)**
+**SLC1.1 (COM slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (active)
@@ -306,7 +310,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - COM Set Conference Dates: eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
   - EVT Conference Dates Set (Unconference): eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
 
-**SLC2 (COM slice)**
+**SLC1.2 (COM slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (done; carried — no rmo-data)
@@ -321,7 +325,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - (eventId from prior setup — client-side hidden data)
 - EVT Conference Room Added (Unconference): eventId = E-1, room = Room A
 
-**SLC3 (COM slice)**
+**SLC1.3 (COM slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (done)
@@ -335,7 +339,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
 - COM Add Conference Room: eventId = E-1, room = Room B
 - EVT Conference Room Added (Unconference): eventId = E-1, room = Room B
 
-**SLC4 (NAV slice)**
+**SLC1.4 (NAV slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (done)
@@ -348,7 +352,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
       - button Next (pressed) → SCR Setup Wizard (Session times)
   - area Session times (idle, empty)
 
-**SLC5 (COM slice)**
+**SLC1.5 (COM slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (done)
@@ -362,7 +366,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
 - COM Add Session Span: eventId = E-1, spanId = morning, label = Morning, startTime = 09:00, endTime = 12:00
 - EVT Session Span Added (Unconference): eventId = E-1, spanId = morning, label = Morning, startTime = 09:00, endTime = 12:00
 
-**SLC6 (COM slice)**
+**SLC1.6 (COM slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (done)
@@ -378,7 +382,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
 - COM Add Session Span: eventId = E-1, spanId = afternoon, label = Afternoon, startTime = 13:00, endTime = 16:00
 - EVT Session Span Added (Unconference): eventId = E-1, spanId = afternoon, label = Afternoon, startTime = 13:00, endTime = 16:00
 
-**SLC7 (NAV slice)**
+**SLC1.7 (NAV slice)**
 - SCR Setup Wizard (Alex):
   - heading Set up conference
   - area Dates (done)
@@ -393,7 +397,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
       - button Add → COM Add Session Span
       - button Finish (pressed) → SCR Setup Wizard (summary)
 
-**SLC8 (RMO slice)**
+**SLC1.8 (RMO slice)**
 - MAP Span Summary: label, startTime, endTime → spanSummary, on RMO Conference Setup → SCR Setup Wizard
 - RMO Conference Setup (Unconference):
   - startDate = 2026-06-12, endDate = 2026-06-13 (implies schedule days 2026-06-12, 2026-06-13)
@@ -412,20 +416,20 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - label (spanSummary) = Afternoon · 13:00–16:00
 - EMD GWT timeline (RMO Conference Setup):
   - RMO Conference Setup (Unconference): (empty) startDate; endDate; rooms []; spans []
-  - EVT Conference Dates Set (SLC1): eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
+  - EVT Conference Dates Set (SLC1.1): eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
   - RMO Conference Setup: startDate = 2026-06-12, endDate = 2026-06-13; rooms []; spans []
-  - EVT Conference Room Added (SLC2): eventId = E-1, room = Room A
+  - EVT Conference Room Added (SLC1.2): eventId = E-1, room = Room A
   - RMO Conference Setup: …; rooms [Room A]; spans []
-  - EVT Conference Room Added (SLC3): eventId = E-1, room = Room B
+  - EVT Conference Room Added (SLC1.3): eventId = E-1, room = Room B
   - RMO Conference Setup: …; rooms [Room A, Room B]; spans []
-  - EVT Session Span Added (SLC5): …
+  - EVT Session Span Added (SLC1.5): …
   - RMO Conference Setup: …; spans [morning …]
-  - EVT Session Span Added (SLC6): …
+  - EVT Session Span Added (SLC1.6): …
   - RMO Conference Setup: …; spans [morning …; afternoon …]
 
-**WFL2 Open registration (SLC9–SLC10)**
+**WFL2 Open registration (SLC2.1–SLC2.2)**
 
-**SLC9 (COM slice)**
+**SLC2.1 (COM slice)**
 - SCR Open Registration Form (Alex):
   - heading Open Registration
   - column
@@ -436,11 +440,11 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - (eventId from conference setup — client-side hidden data)
 - EVT Registration Opened (Unconference): eventId = E-1, title = Adaptech Unconference 2026, signupToken = tok-7f3a
 - GWT timeline (COM Open Registration):
-  - EVT Conference Dates Set (SLC1): eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
+  - EVT Conference Dates Set (SLC1.1): eventId = E-1, startDate = 2026-06-12, endDate = 2026-06-13
   - COM Open Registration: title = Adaptech Unconference 2026, eventId = E-1, signupToken = tok-7f3a
   - EVT Registration Opened (Unconference): eventId = E-1, title = Adaptech Unconference 2026, signupToken = tok-7f3a
 
-**SLC10 (RMO slice)**
+**SLC2.2 (RMO slice)**
 - MAP Signup Url: signupToken → signupUrl, on EVT Registration Opened → RMO Signup QR
 - RMO Signup QR (Unconference): eventId = E-1, title = Adaptech Unconference 2026, signupUrl = https://unconf.example/signup/tok-7f3a
 - SCR Signup QR (Alex):
@@ -451,12 +455,12 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - label QR (qr) = signupUrl
 - EMD GWT timeline (RMO Signup QR):
   - RMO Signup QR (Unconference): (empty) eventId, title, signupUrl
-  - EVT Registration Opened (SLC9): eventId = E-1, title = Adaptech Unconference 2026, signupToken = tok-7f3a
+  - EVT Registration Opened (SLC2.1): eventId = E-1, title = Adaptech Unconference 2026, signupToken = tok-7f3a
   - RMO Signup QR (Unconference): eventId = E-1, title = Adaptech Unconference 2026, signupUrl = https://unconf.example/signup/tok-7f3a
 
-**WFL3 Sign up as an attendee (SLC11–SLC39)**
+**WFL3 Sign up as an attendee (SLC3.1–SLC3.29)**
 
-**SLC11 (NAV slice)**
+**SLC3.1 (NAV slice)**
 - SCR Signup Form (Pat):
   - heading Sign Up
   - column
@@ -467,7 +471,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - button Sign up
 - (no COM, no RMO)
 
-**SLC12 (COM slice)**
+**SLC3.2 (COM slice)**
 - SCR Signup Form (Pat):
   - heading Sign Up
   - column
@@ -482,66 +486,66 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Pat Lee, attendeeId = A-1, amount = $5
   - EVT Attendee Registered (Unconference): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
 
-**SLC13 (COM slice)**
+**SLC3.3 (COM slice)**
 - SCR Payment Form (Pat):
   - heading Pay Registration Fee
   - column
-    - label Attendee (name) = Pat Lee
     - label Entry fee (amount) = $5
     - label PO # (poNumber) = PO-1
     - text box Card ending in (cardLast4) = 4242
   - row, right-aligned
     - button Pay $5 → COM Submit Payment
-- COM Submit Payment: poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
-- EVT Payment Submitted (Payments): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
+- COM Submit Payment: poNumber = PO-1, amount = $5, cardLast4 = 4242
+- EVT Payment Submitted (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242
 - GWT timeline (COM Submit Payment):
-  - COM Submit Payment: poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
-  - EVT Payment Submitted (Payments): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
+  - COM Submit Payment: poNumber = PO-1, amount = $5, cardLast4 = 4242
+  - EVT Payment Submitted (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242
 
-**SLC14 (RMO slice)**
+**SLC3.4 (RMO slice)**
 - MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
 - PRO Process Payment (Pat): confirmationNumber = CONF-8421
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | Pending
+  - PO-1 | $5 | 4242 | Pending
 - EMD GWT timeline (RMO Pending Payments):
   - RMO Pending Payments (Payments): (empty) Pending Payments []
-  - EVT Payment Submitted (SLC13): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | Pending
+  - EVT Payment Submitted (SLC3.3): poNumber = PO-1, amount = $5, cardLast4 = 4242
+  - RMO Pending Payments: PO-1 | $5 | 4242 | Pending
 
-**SLC15 (COM slice)**
+**SLC3.5 (COM slice)**
 - PRO Process Payment (Pat): confirmationNumber = CONF-8421
-- COM Record Successful Payment: poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
-- EVT Payment Succeeded (Payments): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
+- COM Record Successful Payment: poNumber = PO-1, confirmationNumber = CONF-8421
+- EVT Payment Succeeded (Payments): poNumber = PO-1, confirmationNumber = CONF-8421
 - GWT timeline (COM Record Successful Payment):
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | Pending
-  - COM Record Successful Payment: poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
-  - EVT Payment Succeeded (Payments): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
+  - RMO Pending Payments: PO-1 | $5 | 4242 | Pending
+  - COM Record Successful Payment: poNumber = PO-1, confirmationNumber = CONF-8421
+  - EVT Payment Succeeded (Payments): poNumber = PO-1, confirmationNumber = CONF-8421
 
-**SLC16 (RMO slice)**
+**SLC3.6 (RMO slice)**
 - MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
+  - PO-1 | $5 | 4242 | CONF-8421
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC14 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | Pending)
-  - EVT Payment Succeeded (SLC15): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
+  - RMO Pending Payments: (SLC3.4 final — PO-1 | $5 | 4242 | Pending)
+  - EVT Payment Succeeded (SLC3.5): poNumber = PO-1, confirmationNumber = CONF-8421
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421
 
-**SLC17 (RMO slice)**
-- RMO Payment Confirmation (Payments): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
+**SLC3.7 (RMO slice)**
+- RMO Payment Confirmation (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
 - SCR Payment Confirmation (Pat):
   - heading Payment Confirmed
   - column
-    - label Attendee (name) = Pat Lee
     - label PO # (poNumber) = PO-1
     - label Confirmation # (confirmationNumber) = CONF-8421
     - label Amount (amount) = $5
     - label Card (cardLast4) = 4242
 - EMD GWT timeline (RMO Payment Confirmation):
-  - RMO Payment Confirmation (Payments): (empty) poNumber, attendeeId, name, eventId, amount, cardLast4, confirmationNumber
-  - EVT Payment Succeeded (SLC15): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
-  - RMO Payment Confirmation (Payments): poNumber = PO-1, attendeeId = A-1, name = Pat Lee, eventId = E-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
+  - RMO Payment Confirmation (Payments): (empty) poNumber, amount, cardLast4, confirmationNumber
+  - EVT Payment Submitted (SLC3.3): poNumber = PO-1, amount = $5, cardLast4 = 4242
+  - RMO Payment Confirmation (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242, confirmationNumber = (empty)
+  - EVT Payment Succeeded (SLC3.5): poNumber = PO-1, confirmationNumber = CONF-8421
+  - RMO Payment Confirmation (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
 
-**SLC18 (NAV slice)**
+**SLC3.8 (NAV slice)**
 - SCR Signup Form (Riley):
   - heading Sign Up
   - column
@@ -552,7 +556,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - button Sign up
 - (no COM, no RMO)
 
-**SLC19 (COM slice)**
+**SLC3.9 (COM slice)**
 - SCR Signup Form (Riley):
   - heading Sign Up
   - column
@@ -564,68 +568,68 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
 - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Riley Ng, attendeeId = A-2, amount = $5
 - EVT Attendee Registered (Unconference): attendeeId = A-2, eventId = E-1, name = Riley Ng, amount = $5
 
-**SLC20 (COM slice)**
+**SLC3.10 (COM slice)**
 - SCR Payment Form (Riley):
   - heading Pay Registration Fee
   - column
-    - label Attendee (name) = Riley Ng
     - label Entry fee (amount) = $5
     - label PO # (poNumber) = PO-2
     - text box Card ending in (cardLast4) = 1881
   - row, right-aligned
     - button Pay $5 → COM Submit Payment
-- COM Submit Payment: poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
-- EVT Payment Submitted (Payments): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
+- COM Submit Payment: poNumber = PO-2, amount = $5, cardLast4 = 1881
+- EVT Payment Submitted (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881
 - GWT timeline (COM Submit Payment):
-  - COM Submit Payment: poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
-  - EVT Payment Submitted (Payments): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
+  - COM Submit Payment: poNumber = PO-2, amount = $5, cardLast4 = 1881
+  - EVT Payment Submitted (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881
 
-**SLC21 (RMO slice)**
+**SLC3.11 (RMO slice)**
 - MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
 - PRO Process Payment (Riley): confirmationNumber = CONF-9104
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
-  - PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | Pending
+  - PO-1 | $5 | 4242 | CONF-8421
+  - PO-2 | $5 | 1881 | Pending
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC16 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421)
-  - EVT Payment Submitted (SLC20): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | Pending
+  - RMO Pending Payments: (SLC3.6 final — PO-1 | $5 | 4242 | CONF-8421)
+  - EVT Payment Submitted (SLC3.10): poNumber = PO-2, amount = $5, cardLast4 = 1881
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | Pending
 
-**SLC22 (COM slice)**
+**SLC3.12 (COM slice)**
 - PRO Process Payment (Riley): confirmationNumber = CONF-9104
-- COM Record Successful Payment: poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
-- EVT Payment Succeeded (Payments): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
+- COM Record Successful Payment: poNumber = PO-2, confirmationNumber = CONF-9104
+- EVT Payment Succeeded (Payments): poNumber = PO-2, confirmationNumber = CONF-9104
 - GWT timeline (COM Record Successful Payment):
-  - RMO Pending Payments: PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | Pending
-  - COM Record Successful Payment: poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
-  - EVT Payment Succeeded (Payments): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
+  - RMO Pending Payments: PO-2 | $5 | 1881 | Pending
+  - COM Record Successful Payment: poNumber = PO-2, confirmationNumber = CONF-9104
+  - EVT Payment Succeeded (Payments): poNumber = PO-2, confirmationNumber = CONF-9104
 
-**SLC23 (RMO slice)**
+**SLC3.13 (RMO slice)**
 - MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
-  - PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104
+  - PO-1 | $5 | 4242 | CONF-8421
+  - PO-2 | $5 | 1881 | CONF-9104
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC21 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | Pending)
-  - EVT Payment Succeeded (SLC22): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104
+  - RMO Pending Payments: (SLC3.11 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | Pending)
+  - EVT Payment Succeeded (SLC3.12): poNumber = PO-2, confirmationNumber = CONF-9104
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104
 
-**SLC24 (RMO slice)**
-- RMO Payment Confirmation (Payments): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
+**SLC3.14 (RMO slice)**
+- RMO Payment Confirmation (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
 - SCR Payment Confirmation (Riley):
   - heading Payment Confirmed
   - column
-    - label Attendee (name) = Riley Ng
     - label PO # (poNumber) = PO-2
     - label Confirmation # (confirmationNumber) = CONF-9104
     - label Amount (amount) = $5
     - label Card (cardLast4) = 1881
 - EMD GWT timeline (RMO Payment Confirmation):
-  - RMO Payment Confirmation (Payments): (empty) poNumber, attendeeId, name, eventId, amount, cardLast4, confirmationNumber
-  - EVT Payment Succeeded (SLC22): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
-  - RMO Payment Confirmation (Payments): poNumber = PO-2, attendeeId = A-2, name = Riley Ng, eventId = E-1, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
+  - RMO Payment Confirmation (Payments): (empty) poNumber, amount, cardLast4, confirmationNumber
+  - EVT Payment Submitted (SLC3.10): poNumber = PO-2, amount = $5, cardLast4 = 1881
+  - RMO Payment Confirmation (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881, confirmationNumber = (empty)
+  - EVT Payment Succeeded (SLC3.12): poNumber = PO-2, confirmationNumber = CONF-9104
+  - RMO Payment Confirmation (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
 
-**SLC25 (NAV slice)**
+**SLC3.15 (NAV slice)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
@@ -636,7 +640,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - button Sign up
 - (no COM, no RMO)
 
-**SLC26 (COM slice, ERR)**
+**SLC3.16 (COM slice, ERR)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
@@ -651,7 +655,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = (empty)
   - ERR Name Required (Unconference): name = (empty), message = "Name is required"
 
-**SLC27 (NAV slice)**
+**SLC3.17 (NAV slice)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
@@ -663,7 +667,7 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
     - button Sign up → COM Register Attendee
 - (no COM, no RMO)
 
-**SLC28 (COM slice)**
+**SLC3.18 (COM slice)**
 - SCR Signup Form (Jordan):
   - heading Sign Up
   - column
@@ -680,60 +684,58 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - COM Register Attendee: eventId = E-1, signupToken = tok-7f3a, name = Jordan Ortiz
   - ERR Already Registered (Unconference), EVT Attendee Registered already exists for name = Jordan Ortiz: name = Jordan Ortiz, message = "Already registered"
 
-**SLC29 (COM slice)**
+**SLC3.19 (COM slice)**
 - SCR Payment Form (Jordan):
   - heading Pay Registration Fee
   - column
-    - label Attendee (name) = Jordan Ortiz
     - label Entry fee (amount) = $5
     - label PO # (poNumber) = PO-3
     - text box Card ending in (cardLast4) = 9012
   - row, right-aligned
     - button Pay $5 → COM Submit Payment
-- COM Submit Payment: poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
-- EVT Payment Submitted (Payments): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
+- COM Submit Payment: poNumber = PO-3, amount = $5, cardLast4 = 9012
+- EVT Payment Submitted (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012
 - GWT timeline (COM Submit Payment):
-  - COM Submit Payment: poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
-  - EVT Payment Submitted (Payments): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
+  - COM Submit Payment: poNumber = PO-3, amount = $5, cardLast4 = 9012
+  - EVT Payment Submitted (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012
 
-**SLC30 (RMO slice)**
+**SLC3.20 (RMO slice)**
 - MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
 - PRO Process Payment (Jordan): errorCode = card_declined, failureReason = Insufficient funds
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
-  - PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104
-  - PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Pending
+  - PO-1 | $5 | 4242 | CONF-8421
+  - PO-2 | $5 | 1881 | CONF-9104
+  - PO-3 | $5 | 9012 | Pending
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC23 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104)
-  - EVT Payment Submitted (SLC29): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Pending
+  - RMO Pending Payments: (SLC3.13 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104)
+  - EVT Payment Submitted (SLC3.19): poNumber = PO-3, amount = $5, cardLast4 = 9012
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Pending
 
-**SLC31 (COM slice)**
+**SLC3.21 (COM slice)**
 - PRO Process Payment (Jordan): errorCode = card_declined, failureReason = Insufficient funds
-- COM Record Payment Failure: poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
-- EVT Payment Failed (Payments): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
+- COM Record Payment Failure: poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
+- EVT Payment Failed (Payments): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
 - GWT timeline (COM Record Payment Failure):
-  - RMO Pending Payments: PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Pending
-  - COM Record Payment Failure: poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
-  - EVT Payment Failed (Payments): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
+  - RMO Pending Payments: PO-3 | $5 | 9012 | Pending
+  - COM Record Payment Failure: poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
+  - EVT Payment Failed (Payments): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
 
-**SLC32 (RMO slice)**
+**SLC3.22 (RMO slice)**
 - MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO Pending Payments
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
-  - PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104
-  - PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds
+  - PO-1 | $5 | 4242 | CONF-8421
+  - PO-2 | $5 | 1881 | CONF-9104
+  - PO-3 | $5 | 9012 | Insufficient funds
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC30 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Pending)
-  - EVT Payment Failed (SLC31): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds
+  - RMO Pending Payments: (SLC3.20 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Pending)
+  - EVT Payment Failed (SLC3.21): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds
 
-**SLC33 (RMO slice)**
-- RMO Payment Failure (Payments): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
+**SLC3.23 (RMO slice)**
+- RMO Payment Failure (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
 - SCR Payment Failed (Jordan):
   - heading Payment Failed
   - column
-    - label Attendee (name) = Jordan Ortiz
     - label PO # (poNumber) = PO-3
     - label Card (cardLast4) = 9012
     - label Reason (failureReason) = Insufficient funds
@@ -741,76 +743,78 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - row, right-aligned
     - button Try another card → SCR Payment Form
 - EMD GWT timeline (RMO Payment Failure):
-  - RMO Payment Failure (Payments): (empty) poNumber, attendeeId, name, eventId, amount, cardLast4, errorCode, failureReason
-  - EVT Payment Failed (SLC31): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
-  - RMO Payment Failure (Payments): poNumber = PO-3, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
+  - RMO Payment Failure (Payments): (empty) poNumber, amount, cardLast4, errorCode, failureReason
+  - EVT Payment Submitted (SLC3.19): poNumber = PO-3, amount = $5, cardLast4 = 9012
+  - RMO Payment Failure (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012, errorCode = (empty), failureReason = (empty)
+  - EVT Payment Failed (SLC3.21): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
+  - RMO Payment Failure (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
 
-**SLC34 (COM slice)**
+**SLC3.24 (COM slice)**
 - SCR Payment Form (Jordan):
   - heading Pay Registration Fee
   - column
-    - label Attendee (name) = Jordan Ortiz
     - label Entry fee (amount) = $5
     - label PO # (poNumber) = PO-4
     - text box Card ending in (cardLast4) = 5555
   - row, right-aligned
     - button Pay $5 → COM Submit Payment
-- COM Submit Payment: poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555
-- EVT Payment Submitted (Payments): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555
+- COM Submit Payment: poNumber = PO-4, amount = $5, cardLast4 = 5555
+- EVT Payment Submitted (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555
 - GWT timeline (COM Submit Payment):
-  - COM Submit Payment: poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555
-  - EVT Payment Submitted (Payments): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555
+  - COM Submit Payment: poNumber = PO-4, amount = $5, cardLast4 = 5555
+  - EVT Payment Submitted (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555
 
-**SLC35 (RMO slice)**
+**SLC3.25 (RMO slice)**
 - MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
 - PRO Process Payment (Jordan): confirmationNumber = CONF-9512
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
-  - PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104
-  - PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds
-  - PO-4 | A-3 | Jordan Ortiz | E-1 | $5 | 5555 | Pending
+  - PO-1 | $5 | 4242 | CONF-8421
+  - PO-2 | $5 | 1881 | CONF-9104
+  - PO-3 | $5 | 9012 | Insufficient funds
+  - PO-4 | $5 | 5555 | Pending
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC32 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds)
-  - EVT Payment Submitted (SLC34): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds; PO-4 | A-3 | Jordan Ortiz | E-1 | $5 | 5555 | Pending
+  - RMO Pending Payments: (SLC3.22 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds)
+  - EVT Payment Submitted (SLC3.24): poNumber = PO-4, amount = $5, cardLast4 = 5555
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | Pending
 
-**SLC36 (COM slice)**
+**SLC3.26 (COM slice)**
 - PRO Process Payment (Jordan): confirmationNumber = CONF-9512
-- COM Record Successful Payment: poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
-- EVT Payment Succeeded (Payments): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
+- COM Record Successful Payment: poNumber = PO-4, confirmationNumber = CONF-9512
+- EVT Payment Succeeded (Payments): poNumber = PO-4, confirmationNumber = CONF-9512
 - GWT timeline (COM Record Successful Payment):
-  - RMO Pending Payments: PO-4 | A-3 | Jordan Ortiz | E-1 | $5 | 5555 | Pending
-  - COM Record Successful Payment: poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
-  - EVT Payment Succeeded (Payments): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
+  - RMO Pending Payments: PO-4 | $5 | 5555 | Pending
+  - COM Record Successful Payment: poNumber = PO-4, confirmationNumber = CONF-9512
+  - EVT Payment Succeeded (Payments): poNumber = PO-4, confirmationNumber = CONF-9512
 
-**SLC37 (RMO slice)**
+**SLC3.27 (RMO slice)**
 - MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments
 - RMO Pending Payments (Payments):
-  - PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421
-  - PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104
-  - PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds
-  - PO-4 | A-3 | Jordan Ortiz | E-1 | $5 | 5555 | CONF-9512
+  - PO-1 | $5 | 4242 | CONF-8421
+  - PO-2 | $5 | 1881 | CONF-9104
+  - PO-3 | $5 | 9012 | Insufficient funds
+  - PO-4 | $5 | 5555 | CONF-9512
 - EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC35 final — PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds; PO-4 | A-3 | Jordan Ortiz | E-1 | $5 | 5555 | Pending)
-  - EVT Payment Succeeded (SLC36): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
-  - RMO Pending Payments: PO-1 | A-1 | Pat Lee | E-1 | $5 | 4242 | CONF-8421; PO-2 | A-2 | Riley Ng | E-1 | $5 | 1881 | CONF-9104; PO-3 | A-3 | Jordan Ortiz | E-1 | $5 | 9012 | Insufficient funds; PO-4 | A-3 | Jordan Ortiz | E-1 | $5 | 5555 | CONF-9512
+  - RMO Pending Payments: (SLC3.25 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | Pending)
+  - EVT Payment Succeeded (SLC3.26): poNumber = PO-4, confirmationNumber = CONF-9512
+  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | CONF-9512
 
-**SLC38 (RMO slice)**
-- RMO Payment Confirmation (Payments): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
+**SLC3.28 (RMO slice)**
+- RMO Payment Confirmation (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
 - SCR Payment Confirmation (Jordan):
   - heading Payment Confirmed
   - column
-    - label Attendee (name) = Jordan Ortiz
     - label PO # (poNumber) = PO-4
     - label Confirmation # (confirmationNumber) = CONF-9512
     - label Amount (amount) = $5
     - label Card (cardLast4) = 5555
 - EMD GWT timeline (RMO Payment Confirmation):
-  - RMO Payment Confirmation (Payments): (empty) poNumber, attendeeId, name, eventId, amount, cardLast4, confirmationNumber
-  - EVT Payment Succeeded (SLC36): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
-  - RMO Payment Confirmation (Payments): poNumber = PO-4, attendeeId = A-3, name = Jordan Ortiz, eventId = E-1, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
+  - RMO Payment Confirmation (Payments): (empty) poNumber, amount, cardLast4, confirmationNumber
+  - EVT Payment Submitted (SLC3.24): poNumber = PO-4, amount = $5, cardLast4 = 5555
+  - RMO Payment Confirmation (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555, confirmationNumber = (empty)
+  - EVT Payment Succeeded (SLC3.26): poNumber = PO-4, confirmationNumber = CONF-9512
+  - RMO Payment Confirmation (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
 
-**SLC39 (RMO slice)**
+**SLC3.29 (RMO slice)**
 - RMO Registrations (Unconference):
   - A-1 | Pat Lee | E-1
   - A-2 | Riley Ng | E-1
@@ -820,18 +824,18 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - table Name: Pat Lee; Riley Ng; Jordan Ortiz
 - EMD GWT timeline (RMO Registrations):
   - RMO Registrations (Unconference): (empty) Registrations []
-  - EVT Attendee Registered (SLC12): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
+  - EVT Attendee Registered (SLC3.2): attendeeId = A-1, eventId = E-1, name = Pat Lee, amount = $5
   - RMO Registrations: A-1 | Pat Lee | E-1
-  - EVT Attendee Registered (SLC19): attendeeId = A-2, eventId = E-1, name = Riley Ng, amount = $5
+  - EVT Attendee Registered (SLC3.9): attendeeId = A-2, eventId = E-1, name = Riley Ng, amount = $5
   - RMO Registrations: A-1 | Pat Lee | E-1; A-2 | Riley Ng | E-1
-  - EVT Attendee Registered (SLC28): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz, amount = $5
+  - EVT Attendee Registered (SLC3.18): attendeeId = A-3, eventId = E-1, name = Jordan Ortiz, amount = $5
   - RMO Registrations: A-1 | Pat Lee | E-1; A-2 | Riley Ng | E-1; A-3 | Jordan Ortiz | E-1
 
-**WFL4 Suggest a topic (SLC40–SLC49)**
+**WFL4 Suggest a topic (SLC4.1–SLC4.10)**
 
 Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee cart logistics) will never receive a vote.
 
-**SLC40 (COM slice)**
+**SLC4.1 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -842,7 +846,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = Event Sourcing in Practice, kind = presentation, topicId = T-1
 - EVT Topic Suggested (Unconference): topicId = T-1, eventId = E-1, attendeeId = A-1, title = Event Sourcing in Practice, kind = presentation
 
-**SLC41 (COM slice)**
+**SLC4.2 (COM slice)**
 - SCR Suggest Topic Form (Riley):
   - heading Suggest a Topic
   - column
@@ -853,7 +857,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-2, title = Remote Facilitation, kind = fishBowl, topicId = T-2
 - EVT Topic Suggested (Unconference): topicId = T-2, eventId = E-1, attendeeId = A-2, title = Remote Facilitation, kind = fishBowl
 
-**SLC42 (COM slice)**
+**SLC4.3 (COM slice)**
 - SCR Suggest Topic Form (Jordan):
   - heading Suggest a Topic
   - column
@@ -864,7 +868,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-3, title = Lunch spots nearby, kind = suggestion, topicId = T-3
 - EVT Topic Suggested (Unconference): topicId = T-3, eventId = E-1, attendeeId = A-3, title = Lunch spots nearby, kind = suggestion
 
-**SLC43 (COM slice)**
+**SLC4.4 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -875,7 +879,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = CQRS Patterns, kind = presentation, topicId = T-4
 - EVT Topic Suggested (Unconference): topicId = T-4, eventId = E-1, attendeeId = A-1, title = CQRS Patterns, kind = presentation
 
-**SLC44 (COM slice)**
+**SLC4.5 (COM slice)**
 - SCR Suggest Topic Form (Riley):
   - heading Suggest a Topic
   - column
@@ -886,7 +890,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-2, title = Mob Programming Rituals, kind = fishBowl, topicId = T-5
 - EVT Topic Suggested (Unconference): topicId = T-5, eventId = E-1, attendeeId = A-2, title = Mob Programming Rituals, kind = fishBowl
 
-**SLC45 (COM slice)**
+**SLC4.6 (COM slice)**
 - SCR Suggest Topic Form (Jordan):
   - heading Suggest a Topic
   - column
@@ -897,7 +901,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-3, title = Accessibility in SPAs, kind = presentation, topicId = T-6
 - EVT Topic Suggested (Unconference): topicId = T-6, eventId = E-1, attendeeId = A-3, title = Accessibility in SPAs, kind = presentation
 
-**SLC46 (COM slice)**
+**SLC4.7 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -908,7 +912,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = Domain Storytelling, kind = fishBowl, topicId = T-7
 - EVT Topic Suggested (Unconference): topicId = T-7, eventId = E-1, attendeeId = A-1, title = Domain Storytelling, kind = fishBowl
 
-**SLC47 (COM slice)**
+**SLC4.8 (COM slice)**
 - SCR Suggest Topic Form (Riley):
   - heading Suggest a Topic
   - column
@@ -919,7 +923,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-2, title = Open Space Dynamics, kind = presentation, topicId = T-8
 - EVT Topic Suggested (Unconference): topicId = T-8, eventId = E-1, attendeeId = A-2, title = Open Space Dynamics, kind = presentation
 
-**SLC48 (COM slice)**
+**SLC4.9 (COM slice)**
 - SCR Suggest Topic Form (Jordan):
   - heading Suggest a Topic
   - column
@@ -930,7 +934,7 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-3, title = Coffee cart logistics, kind = suggestion, topicId = T-9
 - EVT Topic Suggested (Unconference): topicId = T-9, eventId = E-1, attendeeId = A-3, title = Coffee cart logistics, kind = suggestion
 
-**SLC49 (COM slice)**
+**SLC4.10 (COM slice)**
 - SCR Suggest Topic Form (Pat):
   - heading Suggest a Topic
   - column
@@ -941,9 +945,9 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Suggest Topic: eventId = E-1, attendeeId = A-1, title = Testing Event Models, kind = presentation, topicId = T-10
 - EVT Topic Suggested (Unconference): topicId = T-10, eventId = E-1, attendeeId = A-1, title = Testing Event Models, kind = presentation
 
-**WFL5 Vote on topics (SLC50–SLC60)**
+**WFL5 Vote on topics (SLC5.1–SLC5.11)**
 
-**SLC50 (RMO slice)**
+**SLC5.1 (RMO slice)**
 - RMO Topic Ballot (Unconference):
   - lookup attendeeId → name: A-1 → Pat Lee; A-2 → Riley Ng; A-3 → Jordan Ortiz
   - one row per topic:
@@ -962,59 +966,59 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
   - RMO Topic Ballot: (empty) Topic Ballot []; lookups []
   - EVT Attendee Registered / EVT Topic Suggested in story order with RMO after each (lookups then rows grow to T-1…T-10)
 
-**SLC51 (COM slice)**
+**SLC5.2 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on Remote Facilitation (T-2)
 - COM Cast Vote: topicId = T-2, attendeeId = A-1, voteId = V-1
 - EVT Topic Voted (Unconference): voteId = V-1, topicId = T-2, attendeeId = A-1
 
-**SLC52 (COM slice)**
+**SLC5.3 (COM slice)**
 - SCR Topic Ballot (Riley): Vote pressed on Event Sourcing in Practice (T-1)
 - COM Cast Vote: topicId = T-1, attendeeId = A-2, voteId = V-2
 - EVT Topic Voted (Unconference): voteId = V-2, topicId = T-1, attendeeId = A-2
 
-**SLC53 (COM slice)**
+**SLC5.4 (COM slice)**
 - SCR Topic Ballot (Jordan): Vote pressed on Event Sourcing in Practice (T-1)
 - COM Cast Vote: topicId = T-1, attendeeId = A-3, voteId = V-3
 - EVT Topic Voted (Unconference): voteId = V-3, topicId = T-1, attendeeId = A-3
 
-**SLC54 (COM slice)**
+**SLC5.5 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on CQRS Patterns (T-4)
 - COM Cast Vote: topicId = T-4, attendeeId = A-1, voteId = V-4
 - EVT Topic Voted (Unconference): voteId = V-4, topicId = T-4, attendeeId = A-1
 
-**SLC55 (COM slice)**
+**SLC5.6 (COM slice)**
 - SCR Topic Ballot (Riley): Vote pressed on Mob Programming Rituals (T-5)
 - COM Cast Vote: topicId = T-5, attendeeId = A-2, voteId = V-5
 - EVT Topic Voted (Unconference): voteId = V-5, topicId = T-5, attendeeId = A-2
 
-**SLC56 (COM slice)**
+**SLC5.7 (COM slice)**
 - SCR Topic Ballot (Jordan): Vote pressed on Accessibility in SPAs (T-6)
 - COM Cast Vote: topicId = T-6, attendeeId = A-3, voteId = V-6
 - EVT Topic Voted (Unconference): voteId = V-6, topicId = T-6, attendeeId = A-3
 
-**SLC57 (COM slice)**
+**SLC5.8 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on Accessibility in SPAs (T-6)
 - COM Cast Vote: topicId = T-6, attendeeId = A-1, voteId = V-7
 - EVT Topic Voted (Unconference): voteId = V-7, topicId = T-6, attendeeId = A-1
 
-**SLC58 (COM slice)**
+**SLC5.9 (COM slice)**
 - SCR Topic Ballot (Riley): Vote pressed on Domain Storytelling (T-7)
 - COM Cast Vote: topicId = T-7, attendeeId = A-2, voteId = V-8
 - EVT Topic Voted (Unconference): voteId = V-8, topicId = T-7, attendeeId = A-2
 
-**SLC59 (COM slice)**
+**SLC5.10 (COM slice)**
 - SCR Topic Ballot (Jordan): Vote pressed on Open Space Dynamics (T-8)
 - COM Cast Vote: topicId = T-8, attendeeId = A-3, voteId = V-9
 - EVT Topic Voted (Unconference): voteId = V-9, topicId = T-8, attendeeId = A-3
 
-**SLC60 (COM slice)**
+**SLC5.11 (COM slice)**
 - SCR Topic Ballot (Pat): Vote pressed on Testing Event Models (T-10)
 - COM Cast Vote: topicId = T-10, attendeeId = A-1, voteId = V-10
 - EVT Topic Voted (Unconference): voteId = V-10, topicId = T-10, attendeeId = A-1
 
-**WFL6 Close registration (SLC61)**
+**WFL6 Close registration (SLC6.1)**
 
-**SLC61 (COM slice)**
+**SLC6.1 (COM slice)**
 - SCR Close Registration (Alex):
   - heading Close Registration
   - Attendees = 3
@@ -1022,11 +1026,11 @@ Ten topic suggestions from attendees. T-3 (Lunch spots nearby) and T-9 (Coffee c
 - COM Close Registration: eventId = E-1
 - EVT Registration Closed (Unconference): eventId = E-1
 
-**WFL7 Build the agenda (SLC62–SLC72)**
+**WFL7 Build the agenda (SLC7.1–SLC7.11)**
 
-Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the eight topics that received votes; T-3 and T-9 remain unassigned with voteCount 0. SLC62 Agenda Builder projects only earlier EVTs (setup, topics, votes) with an empty schedule — do not join Session Scheduled here. SLC63–SLC70 Schedule SCRs carry filled cells and trimmed unassigned by session from prior Schedule COMs. SLC71 is a second Agenda Builder RMO that projects only the Session Scheduled EVTs on top of that prior state. RMO Agenda (SLC72) projects Session Scheduled for attendees.
+Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the eight topics that received votes; T-3 and T-9 remain unassigned with voteCount 0. SLC7.1 Agenda Builder projects only earlier EVTs (setup, topics, votes) with an empty schedule — do not join Session Scheduled here. SLC7.2–SLC7.9 Schedule SCRs carry filled cells and trimmed unassigned by session from prior Schedule COMs. SLC7.10 is a second Agenda Builder RMO that projects only the Session Scheduled EVTs on top of that prior state. RMO Agenda (SLC7.11) projects Session Scheduled for attendees.
 
-**SLC62 (RMO slice)**
+**SLC7.1 (RMO slice)**
 - MAP Schedule Dates: startDate, endDate → date, on EVT Conference Dates Set → RMO Agenda Builder
 - MAP Vote Tally: voteId → voteCount, on EVT Topic Voted → RMO Agenda Builder
 - RMO Agenda Builder (Unconference):
@@ -1050,54 +1054,54 @@ Eight schedule slots (2 dates × 2 spans × 2 rooms). Organizer schedules the ei
   - RMO Agenda Builder: (empty) dates []; rooms []; spans []; unassigned []; schedule []
   - EVT Conference Dates Set / Room Added / Session Span Added / Topic Suggested ×10 / Topic Voted ×10 with RMO after each → final unassigned sorted by voteCount; schedule still empty
 
-**SLC63 (COM slice)**
+**SLC7.2 (COM slice)**
 - SCR Agenda Builder (Alex): select Event Sourcing in Practice into 2026-06-12 / Morning / Room A
 - COM Schedule Session: topicId = T-1, date = 2026-06-12, spanId = morning, room = Room A, sessionId = S-1
 - EVT Session Scheduled: sessionId = S-1, topicId = T-1, date = 2026-06-12, spanId = morning, room = Room A
 
-**SLC64 (COM slice)**
+**SLC7.3 (COM slice)**
 - SCR Agenda Builder (Alex): select Accessibility in SPAs into 2026-06-12 / Morning / Room B
 - COM Schedule Session: topicId = T-6, date = 2026-06-12, spanId = morning, room = Room B, sessionId = S-2
 - EVT Session Scheduled: sessionId = S-2, topicId = T-6, date = 2026-06-12, spanId = morning, room = Room B
 
-**SLC65 (COM slice)**
+**SLC7.4 (COM slice)**
 - SCR Agenda Builder (Alex): select Remote Facilitation into 2026-06-12 / Afternoon / Room A
 - COM Schedule Session: topicId = T-2, date = 2026-06-12, spanId = afternoon, room = Room A, sessionId = S-3
 - EVT Session Scheduled: sessionId = S-3, topicId = T-2, date = 2026-06-12, spanId = afternoon, room = Room A
 
-**SLC66 (COM slice)**
+**SLC7.5 (COM slice)**
 - SCR Agenda Builder (Alex): select CQRS Patterns into 2026-06-12 / Afternoon / Room B
 - COM Schedule Session: topicId = T-4, date = 2026-06-12, spanId = afternoon, room = Room B, sessionId = S-4
 - EVT Session Scheduled: sessionId = S-4, topicId = T-4, date = 2026-06-12, spanId = afternoon, room = Room B
 
-**SLC67 (COM slice)**
+**SLC7.6 (COM slice)**
 - SCR Agenda Builder (Alex): select Mob Programming Rituals into 2026-06-13 / Morning / Room A
 - COM Schedule Session: topicId = T-5, date = 2026-06-13, spanId = morning, room = Room A, sessionId = S-5
 - EVT Session Scheduled: sessionId = S-5, topicId = T-5, date = 2026-06-13, spanId = morning, room = Room A
 
-**SLC68 (COM slice)**
+**SLC7.7 (COM slice)**
 - SCR Agenda Builder (Alex): select Domain Storytelling into 2026-06-13 / Morning / Room B
 - COM Schedule Session: topicId = T-7, date = 2026-06-13, spanId = morning, room = Room B, sessionId = S-6
 - EVT Session Scheduled: sessionId = S-6, topicId = T-7, date = 2026-06-13, spanId = morning, room = Room B
 
-**SLC69 (COM slice)**
+**SLC7.8 (COM slice)**
 - SCR Agenda Builder (Alex): select Open Space Dynamics into 2026-06-13 / Afternoon / Room A
 - COM Schedule Session: topicId = T-8, date = 2026-06-13, spanId = afternoon, room = Room A, sessionId = S-7
 - EVT Session Scheduled: sessionId = S-7, topicId = T-8, date = 2026-06-13, spanId = afternoon, room = Room A
 
-**SLC70 (COM slice)**
+**SLC7.9 (COM slice)**
 - SCR Agenda Builder (Alex): select Testing Event Models into 2026-06-13 / Afternoon / Room B
 - COM Schedule Session: topicId = T-10, date = 2026-06-13, spanId = afternoon, room = Room B, sessionId = S-8
 - EVT Session Scheduled: sessionId = S-8, topicId = T-10, date = 2026-06-13, spanId = afternoon, room = Room B
 
-**SLC71 (RMO slice)**
-- RMO Agenda Builder (Unconference): same dates/rooms/spans as SLC62; schedule filled with S-1…S-8; unassigned = T-3, T-9 only
+**SLC7.10 (RMO slice)**
+- RMO Agenda Builder (Unconference): same dates/rooms/spans as SLC7.1; schedule filled with S-1…S-8; unassigned = T-3, T-9 only
 - SCR Agenda Builder (Alex): full grid filled; Unassigned shows T-3 and T-9
 - EMD GWT timeline (RMO Agenda Builder, schedule phase):
-  - RMO Agenda Builder: (SLC62 final state — unassigned sorted by voteCount; schedule empty)
+  - RMO Agenda Builder: (SLC7.1 final state — unassigned sorted by voteCount; schedule empty)
   - EVT Session Scheduled ×8 (S-1…S-8) with RMO after each → schedule filled; unassigned T-3, T-9
 
-**SLC72 (RMO slice)**
+**SLC7.11 (RMO slice)**
 - RMO Agenda (Unconference): dates/rooms/spans from setup EVTs; lookups T-1…T-10 from Topic Suggested; 8 Agenda rows from Session Scheduled (join lookups for title, kind). T-3 and T-9 stay in lookups only.
 - SCR Agenda (Alex / Pat / Riley / Jordan): full grid
   - 2026-06-12 Morning: Room A = Event Sourcing in Practice; Room B = Accessibility in SPAs
