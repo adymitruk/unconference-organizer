@@ -2,7 +2,7 @@
 
 **USRs:** Alex (Organizer), Pat (Attendee), Riley (Attendee), Jordan (Attendee)
 **SVCs:** Unconference, Payments
-- (`Payments` LBA swimlane models the payment service's impact on our system so `RMO Pending Payments` remains single-SVC.)
+- (`Payments` LBA swimlane models the payment service's impact on our system so `RMO TODO: Payments` remains single-SVC.)
 
 **COMs:**
 - COM Set Conference Dates
@@ -79,15 +79,15 @@
 - EVT Payment Submitted (Payments)
   - properties: poNumber, amount, cardLast4
   - from: COM Submit Payment
-  - to: RMO Pending Payments, RMO Payment Confirmation, RMO Payment Failure
+  - to: RMO TODO: Payments, RMO Payment Confirmation, RMO Payment Failure
 - EVT Payment Succeeded (Payments)
   - properties: poNumber, confirmationNumber
   - from: COM Record Successful Payment
-  - to: RMO Pending Payments, RMO Payment Confirmation
+  - to: RMO TODO: Payments, RMO Payment Confirmation
 - EVT Payment Failed (Payments)
   - properties: poNumber, errorCode, failureReason
   - from: COM Record Payment Failure
-  - to: RMO Pending Payments, RMO Payment Failure
+  - to: RMO TODO: Payments, RMO Payment Failure
 - EVT Topic Suggested (Unconference)
   - properties: topicId, eventId, attendeeId, title, kind
   - from: COM Suggest Topic
@@ -116,8 +116,8 @@
   - properties: eventId, title, signupUrl
   - from: EVT Registration Opened (by eventId; MAP Signup Url: signupToken → signupUrl)
   - to: SCR Signup QR; SCR Signup Form title-views (Pat, Riley, Jordan)
-- RMO Pending Payments (Payments)
-  - collections: Pending Payments [poNumber, amount, cardLast4, result]
+- RMO TODO: Payments (Payments)
+  - collections: TODO: Payments [poNumber, amount, cardLast4, result]
   - from: EVT Payment Submitted (MAP Pending Queue: poNumber → result = Pending), EVT Payment Succeeded (MAP Confirm Payment: confirmationNumber → result), EVT Payment Failed (MAP Record Failure: failureReason → result)
   - to: PRO Process Payment
 - RMO Payment Confirmation (Payments)
@@ -158,9 +158,9 @@
 **MAPs:**
 - MAP Span Summary: label, startTime, endTime → spanSummary, on RMO Conference Setup → SCR Setup Wizard (SLC1.8)
 - MAP Signup Url: signupToken → signupUrl, on EVT Registration Opened → RMO Signup QR (SLC2.2)
-- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments (SLC3.4, SLC3.11, SLC3.20, SLC3.25)
-- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments (SLC3.6, SLC3.13, SLC3.27)
-- MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO Pending Payments (SLC3.22)
+- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO TODO: Payments (SLC3.4, SLC3.11, SLC3.20, SLC3.25)
+- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO TODO: Payments (SLC3.6, SLC3.13, SLC3.27)
+- MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO TODO: Payments (SLC3.22)
 - MAP Schedule Dates: startDate, endDate → date, on EVT Conference Dates Set → RMO Agenda Builder (SLC7.1)
 - MAP Vote Tally: voteId → voteCount, on EVT Topic Voted → RMO Agenda Builder (SLC7.1)
 
@@ -177,10 +177,10 @@
 | **UBA: Pat (Attendee)** |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Payment Form | PRO Process Payment | PRO Process Payment |  | SCR Payment Confirmation |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  | SCR Topic Ballot | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
 | **UBA: Riley (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Payment Form | PRO Process Payment | PRO Process Payment |  | SCR Payment Confirmation |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  |  | SCR Topic Ballot |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
 | **UBA: Jordan (Attendee)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | SCR Signup Form (title) | SCR Signup Form | SCR Signup Form | SCR Signup Form | SCR Payment Form | PRO Process Payment | PRO Process Payment |  | SCR Payment Failed | SCR Payment Form | PRO Process Payment | PRO Process Payment |  | SCR Payment Confirmation |  |  |  | SCR Suggest Topic Form |  | SCR Suggest Topic Form |  |  | SCR Suggest Topic Form |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  | SCR Topic Ballot |  |  |  |  |  |  |  |  |  |  |  |  | SCR Agenda |
-| **MBA** | COM Set Conference Dates | COM Add Conference Room | COM Add Conference Room |  | COM Add Session Span | COM Add Session Span |  | RMO Conference Setup ← MAP Span Summary | COM Open Registration | RMO Signup QR ← MAP Signup Url |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments ← MAP Pending Queue | COM Record Successful Payment | RMO Pending Payments ← MAP Confirm Payment | RMO Payment Confirmation |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments ← MAP Pending Queue | COM Record Successful Payment | RMO Pending Payments ← MAP Confirm Payment | RMO Payment Confirmation |  | COM Register Attendee |  | COM Register Attendee | COM Submit Payment | RMO Pending Payments ← MAP Pending Queue | COM Record Payment Failure | RMO Pending Payments ← MAP Record Failure | RMO Payment Failure | COM Submit Payment | RMO Pending Payments ← MAP Pending Queue | COM Record Successful Payment | RMO Pending Payments ← MAP Confirm Payment | RMO Payment Confirmation | RMO Registrations | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | RMO Topic Ballot | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Close Registration | RMO Agenda Builder ← MAP Schedule Dates, MAP Vote Tally | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | RMO Agenda Builder | RMO Agenda |
+| **MBA** | COM Set Conference Dates | COM Add Conference Room | COM Add Conference Room |  | COM Add Session Span | COM Add Session Span |  | RMO Conference Setup ← MAP Span Summary | COM Open Registration | RMO Signup QR ← MAP Signup Url |  | COM Register Attendee | COM Submit Payment | RMO TODO: Payments ← MAP Pending Queue | COM Record Successful Payment | RMO TODO: Payments ← MAP Confirm Payment | RMO Payment Confirmation |  | COM Register Attendee | COM Submit Payment | RMO TODO: Payments ← MAP Pending Queue | COM Record Successful Payment | RMO TODO: Payments ← MAP Confirm Payment | RMO Payment Confirmation |  | COM Register Attendee |  | COM Register Attendee | COM Submit Payment | RMO TODO: Payments ← MAP Pending Queue | COM Record Payment Failure | RMO TODO: Payments ← MAP Record Failure | RMO Payment Failure | COM Submit Payment | RMO TODO: Payments ← MAP Pending Queue | COM Record Successful Payment | RMO TODO: Payments ← MAP Confirm Payment | RMO Payment Confirmation | RMO Registrations | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | COM Suggest Topic | RMO Topic Ballot | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Cast Vote | COM Close Registration | RMO Agenda Builder ← MAP Schedule Dates, MAP Vote Tally | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | COM Schedule Session | RMO Agenda Builder | RMO Agenda |
 | **LBA: Unconference** | EVT Conference Dates Set | EVT Conference Room Added | EVT Conference Room Added |  | EVT Session Span Added | EVT Session Span Added |  |  | EVT Registration Opened |  |  | EVT Attendee Registered |  |  |  |  |  |  | EVT Attendee Registered |  |  |  |  |  |  | ERR Name Required |  | EVT Attendee Registered |  |  |  |  |  |  |  |  |  |  |  | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested | EVT Topic Suggested |  | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Topic Voted | EVT Registration Closed |  | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled | EVT Session Scheduled |  |  |
 | **LBA: Payments** |  |  |  |  |  |  |  |  |  |  |  |  | EVT Payment Submitted |  | EVT Payment Succeeded |  |  |  |  | EVT Payment Submitted |  | EVT Payment Succeeded |  |  |  |  |  |  | EVT Payment Submitted |  | EVT Payment Failed |  |  | EVT Payment Submitted |  | EVT Payment Succeeded |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| **GWT** | Set Dates → Dates Set | Add Room → Room Added | Add Room → Room Added |  | Add Span → Span Added | Add Span → Span Added |  | Conference Setup → … | Open Registration → … | Signup QR → … |  | Register → … | Submit Payment → … | Pending Payments → … | Record Payment → Succeeded | Pending Payments → … | Payment Confirmation → … |  |  | Submit Payment → … | Pending Payments → … | Record Payment → Succeeded | Pending Payments → … | Payment Confirmation → … |  | Register → Name Required |  | Register → … | Submit Payment → … | Pending Payments → … | Record Failure → Failed | Pending Payments → … | Payment Failure → … | Submit Payment → … | Pending Payments → … | Record Payment → Succeeded | Pending Payments → … | Payment Confirmation → … | Registrations → … | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Topic Ballot → … |  |  |  |  |  |  |  |  |  |  |  | Agenda Builder → … | Schedule → … |  |  |  |  |  |  |  | Agenda Builder → … | Agenda → … |
+| **GWT** | Set Dates → Dates Set | Add Room → Room Added | Add Room → Room Added |  | Add Span → Span Added | Add Span → Span Added |  | Conference Setup → … | Open Registration → … | Signup QR → … |  | Register → … | Submit Payment → … | TODO: Payments → … | Record Payment → Succeeded | TODO: Payments → … | Payment Confirmation → … |  |  | Submit Payment → … | TODO: Payments → … | Record Payment → Succeeded | TODO: Payments → … | Payment Confirmation → … |  | Register → Name Required |  | Register → … | Submit Payment → … | TODO: Payments → … | Record Failure → Failed | TODO: Payments → … | Payment Failure → … | Submit Payment → … | TODO: Payments → … | Record Payment → Succeeded | TODO: Payments → … | Payment Confirmation → … | Registrations → … | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Suggest → Topic Suggested | Topic Ballot → … |  |  |  |  |  |  |  |  |  |  |  | Agenda Builder → … | Schedule → … |  |  |  |  |  |  |  | Agenda Builder → … | Agenda → … |
 
 **Slice types:**
 - COM slices: SLC1.1, SLC1.2, SLC1.3, SLC1.5, SLC1.6, SLC2.1, SLC3.2, SLC3.3, SLC3.5, SLC3.9, SLC3.10, SLC3.12, SLC3.16, SLC3.18, SLC3.19, SLC3.21, SLC3.24, SLC3.26, SLC4.1, SLC4.2, SLC4.3, SLC4.4, SLC4.5, SLC4.6, SLC4.7, SLC4.8, SLC4.9, SLC4.10, SLC5.2, SLC5.3, SLC5.4, SLC5.5, SLC5.6, SLC5.7, SLC5.8, SLC5.9, SLC5.10, SLC5.11, SLC6.1, SLC7.2, SLC7.3, SLC7.4, SLC7.5, SLC7.6, SLC7.7, SLC7.8, SLC7.9
@@ -209,20 +209,20 @@
 - RMO Signup QR (SLC2.2) → SCR Signup Form (Jordan) (SLC3.15)
 - ERR Name Required (SLC3.16) → SCR Signup Form (SLC3.17)
 - EVT Registration Opened (SLC2.1) → MAP Signup Url → RMO Signup QR (SLC2.2)
-- EVT Payment Submitted (SLC3.3) → MAP Pending Queue → RMO Pending Payments (SLC3.4)
-- EVT Payment Succeeded (SLC3.5) → MAP Confirm Payment → RMO Pending Payments (SLC3.6)
+- EVT Payment Submitted (SLC3.3) → MAP Pending Queue → RMO TODO: Payments (SLC3.4)
+- EVT Payment Succeeded (SLC3.5) → MAP Confirm Payment → RMO TODO: Payments (SLC3.6)
 - EVT Payment Submitted (SLC3.3) → RMO Payment Confirmation (SLC3.7)
 - EVT Payment Succeeded (SLC3.5) → RMO Payment Confirmation (SLC3.7)
-- EVT Payment Submitted (SLC3.10) → MAP Pending Queue → RMO Pending Payments (SLC3.11)
-- EVT Payment Succeeded (SLC3.12) → MAP Confirm Payment → RMO Pending Payments (SLC3.13)
+- EVT Payment Submitted (SLC3.10) → MAP Pending Queue → RMO TODO: Payments (SLC3.11)
+- EVT Payment Succeeded (SLC3.12) → MAP Confirm Payment → RMO TODO: Payments (SLC3.13)
 - EVT Payment Submitted (SLC3.10) → RMO Payment Confirmation (SLC3.14)
 - EVT Payment Succeeded (SLC3.12) → RMO Payment Confirmation (SLC3.14)
-- EVT Payment Submitted (SLC3.19) → MAP Pending Queue → RMO Pending Payments (SLC3.20)
-- EVT Payment Failed (SLC3.21) → MAP Record Failure → RMO Pending Payments (SLC3.22)
+- EVT Payment Submitted (SLC3.19) → MAP Pending Queue → RMO TODO: Payments (SLC3.20)
+- EVT Payment Failed (SLC3.21) → MAP Record Failure → RMO TODO: Payments (SLC3.22)
 - EVT Payment Submitted (SLC3.19) → RMO Payment Failure (SLC3.23)
 - EVT Payment Failed (SLC3.21) → RMO Payment Failure (SLC3.23)
-- EVT Payment Submitted (SLC3.24) → MAP Pending Queue → RMO Pending Payments (SLC3.25)
-- EVT Payment Succeeded (SLC3.26) → MAP Confirm Payment → RMO Pending Payments (SLC3.27)
+- EVT Payment Submitted (SLC3.24) → MAP Pending Queue → RMO TODO: Payments (SLC3.25)
+- EVT Payment Succeeded (SLC3.26) → MAP Confirm Payment → RMO TODO: Payments (SLC3.27)
 - EVT Payment Submitted (SLC3.24) → RMO Payment Confirmation (SLC3.28)
 - EVT Payment Succeeded (SLC3.26) → RMO Payment Confirmation (SLC3.28)
 - EVT Attendee Registered (SLC3.2) → RMO Registrations (SLC3.29)
@@ -502,32 +502,32 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - EVT Payment Submitted (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242
 
 **SLC3.4 (RMO slice)**
-- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
+- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO TODO: Payments
 - PRO Process Payment (Pat): confirmationNumber = CONF-8421
-- RMO Pending Payments (Payments):
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | Pending
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments (Payments): (empty) Pending Payments []
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments (Payments): (empty) TODO: Payments []
   - EVT Payment Submitted (SLC3.3): poNumber = PO-1, amount = $5, cardLast4 = 4242
-  - RMO Pending Payments: PO-1 | $5 | 4242 | Pending
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | Pending
 
 **SLC3.5 (COM slice)**
 - PRO Process Payment (Pat): confirmationNumber = CONF-8421
 - COM Record Successful Payment: poNumber = PO-1, confirmationNumber = CONF-8421
 - EVT Payment Succeeded (Payments): poNumber = PO-1, confirmationNumber = CONF-8421
 - GWT timeline (COM Record Successful Payment):
-  - RMO Pending Payments: PO-1 | $5 | 4242 | Pending
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | Pending
   - COM Record Successful Payment: poNumber = PO-1, confirmationNumber = CONF-8421
   - EVT Payment Succeeded (Payments): poNumber = PO-1, confirmationNumber = CONF-8421
 
 **SLC3.6 (RMO slice)**
-- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments
-- RMO Pending Payments (Payments):
+- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO TODO: Payments
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.4 final — PO-1 | $5 | 4242 | Pending)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.4 final — PO-1 | $5 | 4242 | Pending)
   - EVT Payment Succeeded (SLC3.5): poNumber = PO-1, confirmationNumber = CONF-8421
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421
 
 **SLC3.7 (RMO slice)**
 - RMO Payment Confirmation (Payments): poNumber = PO-1, amount = $5, cardLast4 = 4242, confirmationNumber = CONF-8421
@@ -584,34 +584,34 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - EVT Payment Submitted (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881
 
 **SLC3.11 (RMO slice)**
-- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
+- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO TODO: Payments
 - PRO Process Payment (Riley): confirmationNumber = CONF-9104
-- RMO Pending Payments (Payments):
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
   - PO-2 | $5 | 1881 | Pending
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.6 final — PO-1 | $5 | 4242 | CONF-8421)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.6 final — PO-1 | $5 | 4242 | CONF-8421)
   - EVT Payment Submitted (SLC3.10): poNumber = PO-2, amount = $5, cardLast4 = 1881
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | Pending
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | Pending
 
 **SLC3.12 (COM slice)**
 - PRO Process Payment (Riley): confirmationNumber = CONF-9104
 - COM Record Successful Payment: poNumber = PO-2, confirmationNumber = CONF-9104
 - EVT Payment Succeeded (Payments): poNumber = PO-2, confirmationNumber = CONF-9104
 - GWT timeline (COM Record Successful Payment):
-  - RMO Pending Payments: PO-2 | $5 | 1881 | Pending
+  - RMO TODO: Payments: PO-2 | $5 | 1881 | Pending
   - COM Record Successful Payment: poNumber = PO-2, confirmationNumber = CONF-9104
   - EVT Payment Succeeded (Payments): poNumber = PO-2, confirmationNumber = CONF-9104
 
 **SLC3.13 (RMO slice)**
-- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments
-- RMO Pending Payments (Payments):
+- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO TODO: Payments
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
   - PO-2 | $5 | 1881 | CONF-9104
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.11 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | Pending)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.11 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | Pending)
   - EVT Payment Succeeded (SLC3.12): poNumber = PO-2, confirmationNumber = CONF-9104
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104
 
 **SLC3.14 (RMO slice)**
 - RMO Payment Confirmation (Payments): poNumber = PO-2, amount = $5, cardLast4 = 1881, confirmationNumber = CONF-9104
@@ -700,36 +700,36 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - EVT Payment Submitted (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012
 
 **SLC3.20 (RMO slice)**
-- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
+- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO TODO: Payments
 - PRO Process Payment (Jordan): errorCode = card_declined, failureReason = Insufficient funds
-- RMO Pending Payments (Payments):
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
   - PO-2 | $5 | 1881 | CONF-9104
   - PO-3 | $5 | 9012 | Pending
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.13 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.13 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104)
   - EVT Payment Submitted (SLC3.19): poNumber = PO-3, amount = $5, cardLast4 = 9012
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Pending
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Pending
 
 **SLC3.21 (COM slice)**
 - PRO Process Payment (Jordan): errorCode = card_declined, failureReason = Insufficient funds
 - COM Record Payment Failure: poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
 - EVT Payment Failed (Payments): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
 - GWT timeline (COM Record Payment Failure):
-  - RMO Pending Payments: PO-3 | $5 | 9012 | Pending
+  - RMO TODO: Payments: PO-3 | $5 | 9012 | Pending
   - COM Record Payment Failure: poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
   - EVT Payment Failed (Payments): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
 
 **SLC3.22 (RMO slice)**
-- MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO Pending Payments
-- RMO Pending Payments (Payments):
+- MAP Record Failure: failureReason → result, on EVT Payment Failed → RMO TODO: Payments
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
   - PO-2 | $5 | 1881 | CONF-9104
   - PO-3 | $5 | 9012 | Insufficient funds
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.20 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Pending)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.20 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Pending)
   - EVT Payment Failed (SLC3.21): poNumber = PO-3, errorCode = card_declined, failureReason = Insufficient funds
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds
 
 **SLC3.23 (RMO slice)**
 - RMO Payment Failure (Payments): poNumber = PO-3, amount = $5, cardLast4 = 9012, errorCode = card_declined, failureReason = Insufficient funds
@@ -765,38 +765,38 @@ Dates are a single range (startDate..endDate); that range is every calendar day 
   - EVT Payment Submitted (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555
 
 **SLC3.25 (RMO slice)**
-- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO Pending Payments
+- MAP Pending Queue: poNumber → result, on EVT Payment Submitted → RMO TODO: Payments
 - PRO Process Payment (Jordan): confirmationNumber = CONF-9512
-- RMO Pending Payments (Payments):
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
   - PO-2 | $5 | 1881 | CONF-9104
   - PO-3 | $5 | 9012 | Insufficient funds
   - PO-4 | $5 | 5555 | Pending
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.22 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.22 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds)
   - EVT Payment Submitted (SLC3.24): poNumber = PO-4, amount = $5, cardLast4 = 5555
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | Pending
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | Pending
 
 **SLC3.26 (COM slice)**
 - PRO Process Payment (Jordan): confirmationNumber = CONF-9512
 - COM Record Successful Payment: poNumber = PO-4, confirmationNumber = CONF-9512
 - EVT Payment Succeeded (Payments): poNumber = PO-4, confirmationNumber = CONF-9512
 - GWT timeline (COM Record Successful Payment):
-  - RMO Pending Payments: PO-4 | $5 | 5555 | Pending
+  - RMO TODO: Payments: PO-4 | $5 | 5555 | Pending
   - COM Record Successful Payment: poNumber = PO-4, confirmationNumber = CONF-9512
   - EVT Payment Succeeded (Payments): poNumber = PO-4, confirmationNumber = CONF-9512
 
 **SLC3.27 (RMO slice)**
-- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO Pending Payments
-- RMO Pending Payments (Payments):
+- MAP Confirm Payment: confirmationNumber → result, on EVT Payment Succeeded → RMO TODO: Payments
+- RMO TODO: Payments (Payments):
   - PO-1 | $5 | 4242 | CONF-8421
   - PO-2 | $5 | 1881 | CONF-9104
   - PO-3 | $5 | 9012 | Insufficient funds
   - PO-4 | $5 | 5555 | CONF-9512
-- EMD GWT timeline (RMO Pending Payments):
-  - RMO Pending Payments: (SLC3.25 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | Pending)
+- EMD GWT timeline (RMO TODO: Payments):
+  - RMO TODO: Payments: (SLC3.25 final — PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | Pending)
   - EVT Payment Succeeded (SLC3.26): poNumber = PO-4, confirmationNumber = CONF-9512
-  - RMO Pending Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | CONF-9512
+  - RMO TODO: Payments: PO-1 | $5 | 4242 | CONF-8421; PO-2 | $5 | 1881 | CONF-9104; PO-3 | $5 | 9012 | Insufficient funds; PO-4 | $5 | 5555 | CONF-9512
 
 **SLC3.28 (RMO slice)**
 - RMO Payment Confirmation (Payments): poNumber = PO-4, amount = $5, cardLast4 = 5555, confirmationNumber = CONF-9512
